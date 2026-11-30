@@ -5350,6 +5350,7 @@ class CommonDBTM extends CommonGLPI
                     } else {
                         $values = getAjaxDropdownOptions($itemtype, $options['condition'] ?? []);
                     }
+                    $values = ($searchoptions['toadd'] ?? []) + $values;
                     return renderTwigTemplate('macros/input.twig', [
                        'type' => 'select',
                        'name' => $name,

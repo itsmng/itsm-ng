@@ -633,7 +633,7 @@ class Auth extends CommonGLPI
                 if ($CFG_GLPI['enable_api_login_external_token']) {
                     $user = new User();
                     if ($user->getFromDBbyToken($_REQUEST['user_token'], 'api_token')) {
-                        $this->user->fields['name'] = $user->fields['name'];
+                        $this->user = $user;
                         return true;
                     }
                 } else {
@@ -780,7 +780,8 @@ class Auth extends CommonGLPI
                 // Used for log when login process failed
                 $login_name                        = $this->user->fields['name'];
                 $this->auth_succeded               = true;
-                $this->user_present                = $this->user->getFromDBbyName(addslashes((string) $login_name));
+                $this->user_present                = $authtype == self::API
+                    || $this->user->getFromDBbyName(addslashes((string) $login_name));
                 $this->extauth                     = 1;
                 $user_dn                           = false;
 
@@ -988,6 +989,9 @@ class Auth extends CommonGLPI
                     $input = Toolbox::stripslashes_deep($this->user->fields);
                     // Then ensure addslashes
                     $input = Toolbox::addslashes_deep($input);
+
+                    // Planning preferences are saved separately as JSON.
+                    unset($input['plannings']);
 
                     // Add the user e-mail if present
                     if (isset($email)) {

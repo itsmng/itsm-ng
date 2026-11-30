@@ -380,6 +380,19 @@ class Oidc extends \DbTestCase
         }
     }
 
+    public function testAuthorizationRulesPreservePlanningPreferences()
+    {
+        $this->login();
+        \Planning::initSessionForCurrentUser();
+        $_SESSION['glpi_plannings']['filters']['Example\\PlanningType'] =
+            $_SESSION['glpi_plannings']['filters']['TicketTask'];
+        \Planning::savePlanningsInDB();
+        $saved = exportArrayToDB($_SESSION['glpi_plannings']);
+        $user = getItemByTypeName('User', TU_USER);
+        \Oidc::applyRules($user);
+        $this->string($user->fields['plannings'])->isIdenticalTo($saved);
+    }
+
     public function testImportDoesNotRecordLogin()
     {
         $this->login();
