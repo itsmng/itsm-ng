@@ -84,7 +84,6 @@ function migrateOidcProviders($encryptedLegacySecrets)
         $DB->queryOrDie('DROP TABLE `glpi_oidc_mapping`', 'Unable to remove legacy OIDC mappings');
     }
     createOidcLegacyMappingView();
-    Config::setConfigurationValues('core', ['oidc_schema_ready' => 1]);
 }
 
 /** Copy singleton settings within the migration transaction. */

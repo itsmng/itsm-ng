@@ -675,7 +675,7 @@ class Update extends CommonGLPI
                 update212to213();
 
                 // no break
-            case "2.1.3":
+            case "2.1.10":
                 include_once "{$updir}itsm_update_213_220.php";
                 update213to220();
 
@@ -697,9 +697,6 @@ class Update extends CommonGLPI
                     die(1);
                 }
         }
-
-        require_once GLPI_ROOT . '/install/oidc-migration.php';
-        migrateOidcProviders(true);
 
         // Update version number and default langage and new version_founded ---- LEAVE AT THE END
         Config::setConfigurationValues('core', ['version'             => ITSM_VERSION,

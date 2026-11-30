@@ -37,7 +37,6 @@ if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
 }
 
-use Config;
 use Glpi\Console\AbstractCommand;
 use Glpi\Console\Command\ForceNoPluginsOptionCommandInterface;
 use Migration;
@@ -149,10 +148,7 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
             }
         }
 
-        $migrationNeeded = version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
-            || version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne')
-            || empty(Config::getConfigurationValues('core', ['oidc_schema_ready'])['oidc_schema_ready']);
-        if (!$migrationNeeded && !$force) {
+        if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'eq') && !$force && version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'eq')) {
             $output->writeln('<info>' . __('No migration needed.') . '</info>');
             return 0;
         }
@@ -189,8 +185,11 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
             }
         }
 
-        if ($migrationNeeded) {
+        if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')) {
             $update->doUpdates($current_version);
+        }
+
+        if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne') && version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne')) {
             // Migration is considered as done as Update class has the responsibility
             // to run updates if schema has changed (even for "pre-versions".
             $output->writeln('<info>' . __('Migration done.') . '</info>');
