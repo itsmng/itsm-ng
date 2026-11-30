@@ -1692,7 +1692,7 @@ class Auth extends CommonGLPI {
     {
         global $CFG_GLPI;
         $base = $CFG_GLPI['root_doc'] . '/front/';
-        echo '<table class="tab_cadre_fixe table"><tr><th>' . __('Name') . '</th><th>' . __('Active') . '</th><th>' . __('Issuer') . '</th></tr>';
+        echo '<table class="tab_cadre_fixe table"><tr><th>' . __('Name') . '</th><th>' . __('Active') . '</th><th>' . __('Issuer URL') . '</th></tr>';
         $choices = [0 => __('No automatic login')];
         foreach (OidcProvider::all() as $item) {
             echo '<tr><td><a href="' . OidcProvider::escape($base . 'auth.oidc.form.php?id=' . $item['id']) . '">' . OidcProvider::escape($item['name'])
@@ -1713,14 +1713,15 @@ class Auth extends CommonGLPI {
         $source = $id ? OidcProvider::load($id, false) : [];
         $base = $CFG_GLPI['root_doc'] . '/front/';
         echo '<form method="post" action="auth.oidc.form.php"><input type="hidden" name="id" value="' . (int) ($source['id'] ?? 0) . '"><table class="tab_cadre_fixe table">';
-        $labels = ['name' => __('Name'), 'issuer' => __('Issuer'), 'client_id' => __('Client ID'),
-            'client_secret' => __('Client secret (leave blank to retain)'), 'scope' => __('Scopes'),
+        $labels = ['name' => __('Name'), 'issuer' => __('Issuer URL'), 'client_id' => __('Client ID'),
+            'client_secret' => __('Client secret'), 'scope' => __('Scopes'),
             'proxy' => __('Proxy'), 'cert' => __('Certificate path'), 'logout_redirect' => __('Logout return URL'),
             'login_claim' => __('Username claim path'), 'email_claim' => __('Email claim path')];
         foreach ($labels as $key => $label) {
             $value = $key === 'client_secret' ? '' : ($source[$key] ?? ['scope' => 'openid profile email', 'login_claim' => '/preferred_username', 'email_claim' => '/email'][$key] ?? '');
             echo '<tr><td><label for="oidc_' . $key . '">' . OidcProvider::escape($label) . '</label></td><td><input class="form-control" id="oidc_' . $key . '" name="' . $key
-                . '" type="' . ($key === 'client_secret' ? 'password' : 'text') . '" value="' . OidcProvider::escape($value) . '" autocomplete="off"></td></tr>';
+                . '" type="' . (['client_secret' => 'password', 'issuer' => 'url'][$key] ?? 'text')
+                . '" value="' . OidcProvider::escape($value) . '" autocomplete="off"></td></tr>';
         }
         echo '<tr><td><label for="dropdown_required_pluginoidc">' . __('Required plugin') . '</label></td><td>';
         Dropdown::showFromArray('required_plugin', OidcProvider::pluginChoices($source['required_plugin'] ?? ''),
@@ -1742,16 +1743,29 @@ class Auth extends CommonGLPI {
             echo '<tr><td><label for="oidc_' . $key . '">' . OidcProvider::escape($label) . '</label></td><td><input type="checkbox" id="oidc_' . $key . '" name="' . $key . '" value="1"' . (!empty($source[$key] ?? ($key === 'use_pkce' ? 1 : 0)) ? ' checked' : '') . '></td></tr>';
         }
         echo '<tr><td><label for="link_method">' . __('Initial account linking') . '</label></td><td>';
-        $methods = ['none' => __('Disabled'), 'username' => __('Username'), 'email' => __('Verified email'), 'plugin' => __('Plugin')];
+        $methods = ['none' => __('Disabled'), 'username' => __('Username'), 'email' => __('Email'), 'plugin' => __('Plugin')];
         if (!empty($source['is_legacy'])) {
             $methods['legacy'] = __('Migrated legacy policy');
         }
         OidcProvider::select('link_method', $methods, $source['link_method'] ?? 'none');
-        echo '</td></tr></table><button class="vsubmit" name="save" value="1">' . __('Save') . '</button>';
+        echo '</td></tr><tr id="oidc-email-verification-policy"' . (($source['link_method'] ?? 'none') === 'email' ? '' : ' hidden') . '>';
+        echo '<td><label for="oidc_allow_missing_email_verified">' . __('Allow email linking without a verification claim') . '</label></td>';
+        echo '<td><input type="checkbox" id="oidc_allow_missing_email_verified" name="allow_missing_email_verified" value="1"'
+            . (!empty($source['allow_missing_email_verified']) ? ' checked' : '') . '></td></tr>';
+        echo '</table><button class="vsubmit" name="save" value="1">' . __('Save') . '</button>';
         if (!empty($source['id'])) {
             echo ' <a class="secondary" href="' . OidcProvider::escape($base . 'auth.oidc_profile.php?id=' . $source['id']) . '">' . __('Mapping') . '</a>';
         }
         Html::closeForm();
+        echo <<<'HTML'
+<script>
+    $(function() {
+        $('#link_method').on('change', function() {
+            $('#oidc-email-verification-policy').prop('hidden', this.value !== 'email');
+        });
+    });
+</script>
+HTML;
     }
 
 

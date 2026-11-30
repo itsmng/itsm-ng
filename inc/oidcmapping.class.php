@@ -45,10 +45,13 @@ class OidcMapping extends CommonDBTM
         $targets = [];
         $scalars = ['name', 'firstname', 'realname', 'phone', 'phone2', 'mobile', 'language',
             'registration_number', 'comment'];
+        $labels = ['name' => __('Login'), 'firstname' => __('First name'), 'realname' => __('Surname'),
+            'phone' => __('Phone'), 'phone2' => __('Phone 2'), 'mobile' => __('Mobile phone'),
+            'language' => __('Language'), 'registration_number' => __('Administrative number'), 'comment' => __('Comments')];
         $fields = $DB->listFields('glpi_users');
         foreach (array_unique(array_merge($scalars, $CFG_GLPI['user_pref_field'] ?? [])) as $field) {
             if (isset($fields[$field]) && !preg_match('/password|token|auth|^id$|^_/', $field)) {
-                $targets[$field] = ['label' => $field, 'type' => preg_match('/^(tinyint|smallint|int|bigint)/', $fields[$field]['Type']) ? 'integer' : 'string'];
+                $targets[$field] = ['label' => $labels[$field] ?? $field, 'type' => preg_match('/^(tinyint|smallint|int|bigint)/', $fields[$field]['Type']) ? 'integer' : 'string'];
             }
         }
         foreach (['locations_id' => 'Location', 'usertitles_id' => 'UserTitle', 'usercategories_id' => 'UserCategory', 'users_id_supervisor' => 'User', 'default_requesttypes_id' => 'RequestType'] as $field => $class) {
@@ -57,7 +60,7 @@ class OidcMapping extends CommonDBTM
             }
         }
         $targets['email'] = ['label' => __('Email'), 'type' => 'email'];
-        $targets['picture'] = ['label' => __('Picture (managed file)'), 'type' => 'picture'];
+        $targets['picture'] = ['label' => __('Picture'), 'type' => 'picture'];
         $targets['groups'] = ['label' => __('Groups'), 'type' => 'groups'];
         return Plugin::doHookFunction('oidc_mapping_targets', $targets);
     }
@@ -461,8 +464,22 @@ class OidcMapping extends CommonDBTM
                 Html::redirect('auth.oidc_profile.php?id=' . (int) $providerId);
             }
         }
-        echo '<h2>' . OidcProvider::escape($source['name']) . '</h2><p><a href="' . OidcProvider::escape($CFG_GLPI['root_doc'] . '/front/auth.oidc.form.php?id=' . $providerId) . '">' . __('Configuration') . '</a></p>';
-        echo '<p>' . __('Claim paths accept JSON Pointer notation, for example /address/locality. Missing claims preserve existing values by default.') . '</p>';
+        $action = $CFG_GLPI['root_doc'] . '/front/auth.oidc_profile.php?id=' . (int) $providerId;
+        $rows = self::rows($providerId);
+        $selectedId = (int) ($_GET['mapping_id'] ?? 0);
+        $selected = ['id' => 0, 'claim_path' => ''];
+        foreach ($rows as $row) {
+            if ((int) $row['id'] === $selectedId) {
+                $selected = $row;
+                break;
+            }
+        }
+        if ($selectedId && !$selected['id']) {
+            throw new RuntimeException('Invalid OIDC mapping source.');
+        }
+        echo Html::scss('css/oidc', ['version' => ITSM_VERSION . '-' . filemtime(GLPI_ROOT . '/css/oidc.scss')]);
+        echo '<div class="oidc-mappings"><div class="oidc-mappings-header"><h2>' . OidcProvider::escape($source['name']) . '</h2>';
+        echo '<a class="vsubmit" href="' . OidcProvider::escape($CFG_GLPI['root_doc'] . '/front/auth.oidc.form.php?id=' . (int) $providerId) . '">' . __('Configuration') . '</a></div>';
         $targets = array_map(function ($target) {
             return $target['label'];
         }, self::targets());
@@ -472,27 +489,49 @@ class OidcMapping extends CommonDBTM
             'missing_policy' => [__('Missing value'), ['preserve' => __('Preserve'), 'clear' => __('Clear'), 'required' => __('Reject login')]],
             'transform' => [__('Transformation'), ['none' => __('None'), 'trim' => __('Trim'), 'lowercase' => __('Lowercase'), 'uppercase' => __('Uppercase')]],
             'lookup_mode' => [__('References'), ['id' => __('ID'), 'name' => __('Name'), 'create' => __('Create groups by name')]]];
-        foreach (array_merge(self::rows($providerId), [['id' => 0, 'claim_path' => '']]) as $row) {
-            echo '<form method="post"><input type="hidden" name="mapping_id" value="' . (int) $row['id'] . '"><div class="table-responsive"><table class="tab_cadre_fixe table"><tr>';
-            foreach ($columns as $key => $column) {
-                echo '<th><label for="mapping_' . (int) $row['id'] . '_' . $key . '">' . OidcProvider::escape($column[0]) . '</label></th>';
-            }
-            echo '<th>' . __('Actions') . '</th></tr><tr>';
-            foreach ($columns as $key => $column) {
-                echo '<td>';
-                if ($column[1] !== null) {
-                    OidcProvider::select($key, $column[1], $row[$key] ?? array_key_first($column[1]), 'mapping_' . (int) $row['id'] . '_' . $key);
-                } else {
-                    echo '<input class="form-control" id="mapping_' . (int) $row['id'] . '_' . $key . '" name="' . $key . '" value="' . OidcProvider::escape($row[$key] ?? '') . '">';
-                }
-                echo '</td>';
-            }
-            echo '<td><button class="btn btn-primary" name="save" value="1">' . ($row['id'] ? __('Save') : __('Add')) . '</button>';
-            if ($row['id']) {
-                echo ' <button class="btn btn-secondary" name="delete" value="1">' . __('Delete') . '</button>';
-            }
-            echo '</td></tr></table></div>';
-            Html::closeForm();
+        echo '<table class="tab_cadre_fixe oidc-mapping-list"><thead><tr>';
+        foreach (['claim_path', 'target', 'claim_source'] as $key) {
+            echo '<th scope="col">' . OidcProvider::escape($columns[$key][0]) . '</th>';
         }
+        echo '<th scope="col">' . __('Actions') . '</th></tr></thead><tbody>';
+        foreach ($rows as $row) {
+            echo '<tr><td><code>' . OidcProvider::escape($row['claim_path']) . '</code></td>';
+            echo '<td>' . OidcProvider::escape($targets[$row['target']] ?? $row['target']) . '</td>';
+            echo '<td>' . OidcProvider::escape($columns['claim_source'][1][$row['claim_source']]) . '</td>';
+            echo '<td><a class="secondary" href="' . OidcProvider::escape($action . '&mapping_id=' . (int) $row['id'] . '#oidc-mapping-form') . '">' . __('Edit') . '</a></td></tr>';
+        }
+        if (!$rows) {
+            echo '<tr><td colspan="4">' . __('No item found') . '</td></tr>';
+        }
+        echo '</tbody></table>';
+        $showFields = static function (array $keys, array $row) use ($columns) {
+            foreach ($keys as $key) {
+                $column = $columns[$key];
+                $rand = 'oidc_mapping_' . (int) $row['id'] . '_' . $key;
+                $id = $column[1] === null ? $rand : 'dropdown_' . $key . $rand;
+                echo '<div class="oidc-mapping-field"><label for="' . $id . '">' . OidcProvider::escape($column[0]) . '</label>';
+                if ($column[1] !== null) {
+                    Dropdown::showFromArray($key, $column[1], ['value' => $row[$key] ?? array_key_first($column[1]), 'rand' => $rand, 'width' => '100%']);
+                } else {
+                    echo '<input type="text" id="' . $id . '" name="' . $key . '" value="' . OidcProvider::escape($row[$key] ?? '') . '" maxlength="255">';
+                }
+                echo '</div>';
+            }
+        };
+        echo '<form class="oidc-mapping" id="oidc-mapping-form" method="post" action="' . OidcProvider::escape($action) . '">';
+        echo '<input type="hidden" name="mapping_id" value="' . (int) $selected['id'] . '"><table class="tab_cadre_fixe"><tr><th>' . ($selected['id'] ? __('Edit mapping') : __('New mapping')) . '</th></tr><tr><td>';
+        echo '<div class="oidc-mapping-fields">';
+        $showFields(['claim_source', 'claim_path', 'target'], $selected);
+        echo '</div><div class="oidc-mapping-options"><div class="oidc-mapping-fields">';
+        $showFields(['sync_mode', 'missing_policy', 'transform', 'lookup_mode'], $selected);
+        echo '</div></div></td></tr><tr><td><div class="oidc-mapping-actions">';
+        if ($selected['id']) {
+            echo '<a class="secondary" href="' . OidcProvider::escape($action) . '">' . __('Cancel') . '</a>';
+            echo '<input type="submit" class="secondary" name="delete" value="' . OidcProvider::escape(__('Delete')) . '" formnovalidate>';
+        }
+        echo '<input type="submit" class="submit" name="save" value="' . OidcProvider::escape($selected['id'] ? __('Save') : __('Add')) . '">';
+        echo '</div></td></tr></table>';
+        Html::closeForm();
+        echo '</div>';
     }
 }

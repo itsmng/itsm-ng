@@ -152,7 +152,11 @@ class OidcIdentity extends CommonDBTM
         if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Initial email linking requires a verified email claim.');
         }
-        if (($payload['email_verified'] ?? false) !== true) {
+        $allowMissingVerification = (int) ($provider['allow_missing_email_verified'] ?? 0) === 1;
+        if (
+            ($payload['email_verified'] ?? null) !== true
+            && (!$allowMissingVerification || array_key_exists('email_verified', $payload))
+        ) {
             throw new RuntimeException('Initial email linking requires a verified email claim.');
         }
         $rows = $DB->request(['SELECT' => ['users_id'], 'DISTINCT' => true, 'FROM' => 'glpi_useremails', 'WHERE' => ['email' => Oidc::literal($email)]]);

@@ -170,7 +170,8 @@ if (!file_exists(GLPI_CONFIG_DIR . "/config_db.php")) {
       }
    }
 
-   if ((!isset($CFG_GLPI['dbversion']) || (trim($CFG_GLPI["dbversion"]) != ITSM_SCHEMA_VERSION))
+   if ((empty($CFG_GLPI['oidc_schema_ready']) || !isset($CFG_GLPI['dbversion'])
+       || trim($CFG_GLPI['dbversion']) !== ITSM_SCHEMA_VERSION)
        && !isset($_GET["donotcheckversion"])) {
 
       Session::loadLanguage('', false);
@@ -196,7 +197,7 @@ if (!file_exists(GLPI_CONFIG_DIR . "/config_db.php")) {
             $newer = false;
             $dev   = false;
 
-            if (!isset($CFG_GLPI["version"])) {
+            if (!isset($CFG_GLPI["version"]) || ($CFG_GLPI['dbversion'] ?? null) === ITSM_SCHEMA_VERSION) {
                $older = true;
             } else {
                if (strlen(ITSM_SCHEMA_VERSION) > 40) {

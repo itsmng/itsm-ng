@@ -270,7 +270,7 @@ class OidcProvider extends CommonDBTM
             if (empty($_POST['use_button_color'])) {
                 $fields['button_color'] = '';
             }
-            foreach (['is_active', 'allow_provisioning', 'use_pkce'] as $field) {
+            foreach (['is_active', 'allow_provisioning', 'use_pkce', 'allow_missing_email_verified'] as $field) {
                 $fields[$field] = empty($_POST[$field]) ? 0 : 1;
             }
             if ($id) {

@@ -332,6 +332,8 @@ class Oidc extends CommonDBTM
             ['type' => Auth::EXTERNAL, 'oidc_provider' => $providerId ?? 0, 'login' => $user->fields['name'], 'email' => UserEmail::getDefaultForUser($user->getID())]
         );
         $input['_ruleright_process'] = true;
+        // Planning preferences are saved separately as JSON.
+        unset($input['plannings']);
         if (!$user->update($input)) {
             throw new RuntimeException('Unable to apply OIDC authorization rules.');
         }

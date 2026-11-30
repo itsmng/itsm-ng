@@ -46,6 +46,12 @@ function migrateOidcProviders($encryptedLegacySecrets)
             $DB->queryOrDie("ALTER TABLE glpi_oidcproviders ADD `$field` varchar($length) NOT NULL DEFAULT ''", 'Unable to add OIDC button settings');
         }
     }
+    if (!$DB->fieldExists('glpi_oidcproviders', 'allow_missing_email_verified', false)) {
+        $DB->queryOrDie(
+            'ALTER TABLE glpi_oidcproviders ADD `allow_missing_email_verified` tinyint(1) NOT NULL DEFAULT 0 AFTER `email_claim_source`',
+            'Unable to add the OIDC email verification setting'
+        );
+    }
     $state = Config::getConfigurationValues('core', ['oidc_migration_completed', 'itsmversion']);
     if (empty($state['oidc_migration_completed']) && $DB->tableExists('glpi_oidc_config')) {
         $configs = iterator_to_array($DB->request('glpi_oidc_config'));
@@ -78,6 +84,7 @@ function migrateOidcProviders($encryptedLegacySecrets)
         $DB->queryOrDie('DROP TABLE `glpi_oidc_mapping`', 'Unable to remove legacy OIDC mappings');
     }
     createOidcLegacyMappingView();
+    Config::setConfigurationValues('core', ['oidc_schema_ready' => 1]);
 }
 
 /** Copy singleton settings within the migration transaction. */

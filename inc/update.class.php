@@ -120,7 +120,7 @@ class Update extends CommonGLPI {
       } else {
          $currents = Config::getConfigurationValues(
             'core',
-            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion']
+            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion', 'oidc_schema_ready']
          );
 
          if (!isset($currents['dbversion'])) {
@@ -557,8 +557,8 @@ class Update extends CommonGLPI {
             update1611to1619();
             break;
 
+         case '1.6.20':
          case ITSM_VERSION:
-         case '1.6.18@oidc1':
          case ITSM_SCHEMA_VERSION:
             break;
 
