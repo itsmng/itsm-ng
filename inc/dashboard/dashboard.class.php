@@ -365,7 +365,8 @@ class Dashboard extends \CommonDBTM {
             return $item['dashboards_dashboards_id'] == $id;
          });
          $d_items = array_map(function($item) {
-            $item['card_options'] = importArrayFromDB($item['card_options']);
+            $options = importArrayFromDB($item['card_options']);
+            $item['card_options'] = is_array($options) ? Item::cleanCardOptions($options) : $options;
             return $item;
          }, $d_items);
          $dashboard['items'] = $d_items;
