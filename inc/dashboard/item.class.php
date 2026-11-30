@@ -43,6 +43,12 @@ class Item extends \CommonDBChild {
    // prevent bad getFromDB when bootstraping tests suite
    static public $mustBeAttached = false;
 
+   /** Keep provider-computed URL and data out of client-supplied card options. */
+   public static function cleanCardOptions(array $options): array {
+      unset($options['url'], $options['data']);
+      return $options;
+   }
+
    /**
     * Return items for the provided dashboard
     *
@@ -63,7 +69,8 @@ class Item extends \CommonDBChild {
       $items = [];
       foreach ($di_iterator as $item) {
          unset($item['id']);
-         $item['card_options'] = importArrayFromDB($item['card_options']);
+         $options = importArrayFromDB($item['card_options']);
+         $item['card_options'] = is_array($options) ? self::cleanCardOptions($options) : $options;
          $items[] = $item;
       }
 
@@ -106,6 +113,8 @@ class Item extends \CommonDBChild {
       foreach ($items as $item_key => $item) {
          // card_options should be unescaped as they will be json_encoded after
          $card_options = $_UREQUEST['items'][$item_key]['card_options'] ?? $item['card_options'] ?? [];
+
+         $card_options = is_array($card_options) ? self::cleanCardOptions($card_options) : [];
 
          // clean
          unset(

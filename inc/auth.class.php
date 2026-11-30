@@ -466,6 +466,22 @@ class Auth extends CommonGLPI {
       return false;
    }
 
+   private static function getExternalAuthLogin(): string {
+      global $CFG_GLPI;
+
+      if (empty($CFG_GLPI['ssovariables_id'])) {
+         return '';
+      }
+
+      $name = Dropdown::getDropdownName('glpi_ssovariables', $CFG_GLPI['ssovariables_id']);
+      if (!SsoVariable::isServerVariableSafe($name)) {
+         return '';
+      }
+
+      $login = $_SERVER[$name] ?? '';
+      return is_string($login) ? $login : '';
+   }
+
    /**
     * Try to get login of external auth method
     *
@@ -511,17 +527,11 @@ class Auth extends CommonGLPI {
             return true;
 
          case self::EXTERNAL :
-            $ssovariable = Dropdown::getDropdownName('glpi_ssovariables',
-                                                     $CFG_GLPI["ssovariables_id"]);
-            $login_string = '';
-            // MoYo : checking REQUEST create a security hole for me !
-            if (isset($_SERVER[$ssovariable])) {
-               $login_string = $_SERVER[$ssovariable];
+            $login_string = self::getExternalAuthLogin();
+            if ($login_string === '') {
+               return false;
             }
-            // else {
-            //    $login_string = $_REQUEST[$ssovariable];
-            // }
-            $login        = $login_string;
+            $login = $login_string;
             $pos          = stripos($login_string, "\\");
             if (!$pos === false) {
                $login = substr($login_string, $pos + 1);
@@ -1277,14 +1287,7 @@ class Auth extends CommonGLPI {
             return self::X509;
          }
       }
-      // Existing auth method
-      //Look for the field in $_SERVER AND $_REQUEST
-      // MoYo : checking REQUEST create a security hole for me !
-      $ssovariable = Dropdown::getDropdownName('glpi_ssovariables', $CFG_GLPI["ssovariables_id"]);
-      if ($CFG_GLPI["ssovariables_id"]
-          && ((isset($_SERVER[$ssovariable]) && !empty($_SERVER[$ssovariable]))
-              /*|| (isset($_REQUEST[$ssovariable]) && !empty($_REQUEST[$ssovariable]))*/)) {
-
+      if (self::getExternalAuthLogin() !== '') {
          if ($redirect) {
             Html::redirect($CFG_GLPI["root_doc"]."/front/login.php".$redir_string);
          } else {
@@ -1480,6 +1483,10 @@ class Auth extends CommonGLPI {
       if (!Config::canUpdate()) {
          return false;
       }
+      $sso_variable_id = $CFG_GLPI['ssovariables_id'];
+      $sso_variable_safe = !$sso_variable_id || SsoVariable::isServerVariableSafe(
+         Dropdown::getDropdownName('glpi_ssovariables', $sso_variable_id)
+      );
       echo "<form name=cas action='".$CFG_GLPI['root_doc']."/front/auth.others.php' method='post'>";
       echo "<div class='center'>";
       echo "<table class='tab_cadre_fixe'>";
@@ -1553,7 +1560,9 @@ class Auth extends CommonGLPI {
       //Other configuration
       echo "<tr><th>" . __('Other authentication sent in the HTTP request')."</th><th>";
       if (!empty($CFG_GLPI["ssovariables_id"])) {
-         echo _x('authentication', 'Enabled');
+         echo $sso_variable_safe
+            ? _x('authentication', 'Enabled')
+            : __('External authentication is disabled because the selected server variable is unsafe.');
       }
       echo "</th></tr>\n";
       echo "<tr class='tab_bg_2'>";
