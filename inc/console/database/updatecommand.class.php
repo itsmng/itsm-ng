@@ -37,6 +37,7 @@ if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
 }
 
+use Config;
 use Glpi\Console\AbstractCommand;
 use Glpi\Console\Command\ForceNoPluginsOptionCommandInterface;
 use Migration;
@@ -148,9 +149,9 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
             }
         }
 
-        $migrationNeeded = empty($currents['oidc_schema_ready'])
-            || version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
-            || version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne');
+        $migrationNeeded = version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
+            || version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne')
+            || empty(Config::getConfigurationValues('core', ['oidc_schema_ready'])['oidc_schema_ready']);
         if (!$migrationNeeded && !$force) {
             $output->writeln('<info>' . __('No migration needed.') . '</info>');
             return 0;

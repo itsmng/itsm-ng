@@ -127,7 +127,7 @@ class Update extends CommonGLPI
         } else {
             $currents = Config::getConfigurationValues(
                 'core',
-                ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion', 'oidc_schema_ready']
+                ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion']
             );
 
             if (!isset($currents['dbversion'])) {
