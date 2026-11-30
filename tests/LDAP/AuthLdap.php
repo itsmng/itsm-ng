@@ -1506,7 +1506,10 @@ class AuthLDAP extends DbTestCase
     {
         global $DB;
 
-        $iterator = $DB->request(\SsoVariable::getTable());
+        $iterator = $DB->request([
+            'FROM' => \SsoVariable::getTable(),
+            'WHERE' => ['name' => ['REMOTE_USER', 'USERNAME', 'REDIRECT_REMOTE_USER']],
+        ]);
         $sso_vars = [];
         foreach ($iterator as $current) {
             $sso_vars[] = [$current['id'], $current['name']];
@@ -1531,14 +1534,22 @@ class AuthLDAP extends DbTestCase
 
         unset($_SESSION['glpiname']);
 
-        $auth = new \Auth();
-        $this->boolean($auth->login("", ""))->isTrue();
-        $this->string($_SESSION['glpiname'])->isEqualTo('brazil6');
+        try {
+            $auth = new \Auth();
+            $this->boolean($auth->login("", ""))->isTrue();
+            $this->string($_SESSION['glpiname'])->isEqualTo('brazil6');
+        } finally {
+            unset($_SERVER[$sso_field_name]);
+            $CFG_GLPI['ssovariables_id'] = $config_values['ssovariables_id'];
+            \Config::setConfigurationValues('core', $config_values);
+        }
+    }
 
-        //reset config
-        \Config::setConfigurationValues('core', [
-           'ssovariables_id' => $config_values['ssovariables_id']
-        ]);
+    public function testUnsafeSsoVariables()
+    {
+        $this->boolean(\SsoVariable::isServerVariableSafe('HTTP_AUTH_USER'))->isFalse();
+        $this->boolean(\SsoVariable::isServerVariableSafe('HTTP_REMOTE_USER'))->isFalse();
+        $this->boolean(\SsoVariable::isServerVariableSafe('PHP_AUTH_USER'))->isFalse();
     }
 
     public function testSyncLongDN()
