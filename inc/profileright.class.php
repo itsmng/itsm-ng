@@ -317,6 +317,42 @@ class ProfileRight extends CommonDBChild {
    }
 
 
+   public function prepareInputForAdd($input) {
+      if (isset($input['name'], $input['rights'])) {
+         $input['rights'] = self::restrictGrantedRights($input['name'], (int) $input['rights'], 0);
+      }
+
+      return parent::prepareInputForAdd($input);
+   }
+
+   public function prepareInputForUpdate($input) {
+      unset($input['name'], $input['profiles_id']);
+
+      if (isset($input['rights'])) {
+         $input['rights'] = self::restrictGrantedRights(
+            $this->fields['name'],
+            (int) $input['rights'],
+            (int) $this->fields['rights']
+         );
+      }
+
+      return parent::prepareInputForUpdate($input);
+   }
+
+   /** Preserve existing rights while limiting newly granted bits to the operator's rights. */
+   private static function restrictGrantedRights(string $name, int $requested, int $existing): int {
+      if (Session::isCron() || !isset($_SESSION['glpiactiveprofile']) || Session::haveRight('config', UPDATE)) {
+         return $requested;
+      }
+
+      $forbidden = $requested & ~$existing & ~(int) ($_SESSION['glpiactiveprofile'][$name] ?? 0);
+      if ($forbidden !== 0) {
+         Session::addMessageAfterRedirect(__('You cannot grant rights that you do not have.'), true, ERROR);
+      }
+
+      return $requested & ~$forbidden;
+   }
+
    /**
     * To avoid log out and login when rights change (very useful in debug mode)
     *

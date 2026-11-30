@@ -62,8 +62,8 @@ jobs:
           restore-keys: |
             app_home_lint-${{ matrix.php-version }}
             app_home_lint-
-      - name: "install docker-compose"
-        run: sudo apt update && sudo apt install docker-compose
+      - name: Check Docker Compose
+        run: docker compose version
       - name: "Initialize containers"
         run: |
           .github/actions/init_containers-start.sh
@@ -72,7 +72,7 @@ jobs:
           .github/actions/init_show-versions.sh
       - name: "Install dependencies"
         run: |
-          docker-compose exec -T app .github/actions/init_build.sh
+          docker compose exec -T app .github/actions/init_build.sh
       - name: "Cleanup containers"
         if: always()
         run: |
@@ -124,8 +124,8 @@ jobs:
           restore-keys: |
             app_home_deps-${{ matrix.php-version }}-
             app_home_deps-
-      - name: "install docker-compose"
-        run: sudo apt update && sudo apt install docker-compose
+      - name: Check Docker Compose
+        run: docker compose version
       - name: "Initialize containers"
         if: env.skip != 'true'
         run: |

@@ -943,6 +943,10 @@ HTML;
    public function getCardHtml(string $card_id = "", array $card_options = []): string {
       global $GLPI_CACHE;
 
+      if (is_array($card_options['args'] ?? null)) {
+         $card_options['args'] = Item::cleanCardOptions($card_options['args']);
+      }
+
       $gridstack_id = $card_options['args']['gridstack_id'] ?? $card_id;
       $dashboard    = $card_options['dashboard'] ?? "";
 
