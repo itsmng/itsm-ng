@@ -71,6 +71,12 @@ class SsoVariable extends CommonDropdown
     }
 
 
+    public static function isServerVariableSafe(string $name): bool
+    {
+        $name = strtoupper($name);
+        return $name !== '' && $name !== 'PHP_AUTH_USER' && strpos($name, 'HTTP_') !== 0;
+    }
+
     public function cleanRelationData()
     {
 
