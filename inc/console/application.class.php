@@ -238,7 +238,8 @@ class Application extends BaseApplication
 
         if (
             $command instanceof GlpiCommandInterface && $command->requiresUpToDateDb()
-            && (!array_key_exists('dbversion', $this->config) || (trim((string) $this->config['dbversion']) != ITSM_SCHEMA_VERSION))
+            && (empty($this->config['oidc_schema_ready']) || !isset($this->config['dbversion'])
+                || trim((string) $this->config['dbversion']) !== ITSM_SCHEMA_VERSION)
         ) {
             $output->writeln(
                 '<error>'

@@ -8346,6 +8346,7 @@ CREATE TABLE IF NOT EXISTS `glpi_oidcproviders` (
   `login_claim_source` varchar(16) NOT NULL DEFAULT 'userinfo',
   `email_claim` varchar(255) NOT NULL DEFAULT '/email',
   `email_claim_source` varchar(16) NOT NULL DEFAULT 'userinfo',
+  `allow_missing_email_verified` tinyint(1) NOT NULL DEFAULT 0,
   `allow_provisioning` tinyint(1) NOT NULL DEFAULT 0,
   `use_pkce` tinyint(1) NOT NULL DEFAULT 1,
   `required_plugin` varchar(100) NOT NULL DEFAULT '',

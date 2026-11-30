@@ -1811,7 +1811,7 @@ class Auth extends CommonGLPI
         }
         renderTwigTemplate('table.twig', [
             'id' => 'oidcSources', 'state_key' => 'OidcProvider', 'search' => true,
-            'fields' => [__('Name'), __('Active'), __('Issuer')], 'values' => $rows,
+            'fields' => [__('Name'), __('Active'), __('Issuer URL')], 'values' => $rows,
         ]);
         renderTwigForm([
             'action' => $CFG_GLPI['root_doc'] . '/front/auth.oidc.php',
@@ -1836,7 +1836,7 @@ class Auth extends CommonGLPI
         $select = static function ($name, array $values) use ($field) {
             return $field($name, 'select') + ['values' => $values];
         };
-        $methods = ['none' => __('Disabled'), 'username' => __('Username'), 'email' => __('Verified email'), 'plugin' => __('Plugin')];
+        $methods = ['none' => __('Disabled'), 'username' => __('Username'), 'email' => __('Email'), 'plugin' => __('Plugin')];
         if (!empty($source['is_legacy'])) {
             $methods['legacy'] = __('Migrated legacy policy');
         }
@@ -1851,9 +1851,9 @@ class Auth extends CommonGLPI
                 __('Connection') => ['visible' => true, 'inputs' => [
                     __('Active') => $field('is_active', 'checkbox'),
                     __('Name') => $field('name') + ['required' => true],
-                    __('Issuer') => $field('issuer', 'url') + ['required' => true],
+                    __('Issuer URL') => $field('issuer', 'url') + ['required' => true],
                     __('Client ID') => $field('client_id') + ['required' => true],
-                    __('Client secret (leave blank to retain)') => ['type' => 'password', 'name' => 'client_secret', 'value' => '', 'autocomplete' => 'new-password', 'col_lg' => 6],
+                    __('Client secret') => ['type' => 'password', 'name' => 'client_secret', 'value' => '', 'autocomplete' => 'new-password', 'col_lg' => 6],
                     __('Scopes') => $field('scope'),
                 ]],
                 __('Login button') => ['visible' => true, 'inputs' => [
@@ -1864,12 +1864,14 @@ class Auth extends CommonGLPI
                         'col_lg' => 6],
                 ]],
                 __('Initial account linking') => ['visible' => true, 'inputs' => [
-                    __('Initial account linking') => $select('link_method', $methods),
+                    __('Initial account linking') => $select('link_method', $methods) + ['id' => 'oidc-link-method'],
                     __('Allow user creation') => $field('allow_provisioning', 'checkbox'),
                     __('Username claim path') => $field('login_claim'),
                     __('Username claim payload') => $select('login_claim_source', ['userinfo' => 'UserInfo', 'id_token' => 'ID token']),
                     __('Email claim path') => $field('email_claim'),
                     __('Email claim payload') => $select('email_claim_source', ['userinfo' => 'UserInfo', 'id_token' => 'ID token']),
+                    __('Allow email linking without a verification claim') => $field('allow_missing_email_verified', 'checkbox')
+                        + ['id' => 'oidc-allow-missing-email-verified'],
                 ]],
                 __('Advanced settings') => ['visible' => true, 'inputs' => [
                     __('Required plugin') => $select('required_plugin', $plugins),
@@ -1880,6 +1882,19 @@ class Auth extends CommonGLPI
                 ]],
             ],
         ], '', $source);
+        echo <<<'HTML'
+<script>
+    $(function() {
+        const linkMethod = $('#oidc-link-method');
+        const verificationField = $('#oidc-allow-missing-email-verified').closest('.col-12');
+        const updateVisibility = function() {
+            verificationField.prop('hidden', linkMethod.val() !== 'email');
+        };
+        linkMethod.on('change', updateVisibility);
+        updateVisibility();
+    });
+</script>
+HTML;
     }
 
 

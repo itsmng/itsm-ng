@@ -294,6 +294,38 @@ class Oidc extends \DbTestCase
         })->hasMessage('OIDC account matching is ambiguous.');
     }
 
+    public function testProviderCanAllowMissingEmailVerification()
+    {
+        $this->login();
+        $provider = $this->provider(['link_method' => 'email']);
+        $user = $this->user('_oidc_directory_user', \Auth::LDAP);
+        (new \UserEmail())->add(['users_id' => $user->getID(), 'email' => 'directory@example.org']);
+        $claims = $this->claims($provider, 'opaque-directory-subject', ['email' => 'directory@example.org']);
+        $this->exception(function () use ($provider, $claims) {
+            \Oidc::authenticateClaims($provider, $claims);
+        })->hasMessage('Initial email linking requires a verified email claim.');
+
+        $this->boolean((new \OidcProvider())->update([
+            'id' => $provider['id'],
+            'allow_missing_email_verified' => 1,
+        ]))->isTrue();
+        foreach ([false, null, 'true'] as $value) {
+            $unverified = $claims;
+            $unverified['userinfo']['email_verified'] = $value;
+            $this->exception(function () use ($provider, $unverified) {
+                \Oidc::authenticateClaims($provider, $unverified);
+            })->hasMessage('Initial email linking requires a verified email claim.');
+        }
+        $unmatched = $this->claims($provider, 'unknown-subject', ['email' => 'unknown@example.org']);
+        $this->exception(function () use ($provider, $unmatched) {
+            \Oidc::authenticateClaims($provider, $unmatched);
+        })->hasMessage('OIDC user creation is disabled.');
+
+        $resolved = \Oidc::authenticateClaims($provider, $claims);
+        $this->integer((int) $resolved->getID())->isIdenticalTo((int) $user->getID());
+        $this->integer((int) $resolved->fields['authtype'])->isIdenticalTo(\Auth::LDAP);
+    }
+
     public function testInactiveAndInvalidIdentitiesAreRejected()
     {
         $this->login();

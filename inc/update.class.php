@@ -127,7 +127,7 @@ class Update extends CommonGLPI
         } else {
             $currents = Config::getConfigurationValues(
                 'core',
-                ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion']
+                ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion', 'oidc_schema_ready']
             );
 
             if (!isset($currents['dbversion'])) {
@@ -681,7 +681,6 @@ class Update extends CommonGLPI
 
                 // no break
             case ITSM_VERSION:
-            case '2.2.0@oidc1':
             case ITSM_SCHEMA_VERSION:
                 break;
 
@@ -727,7 +726,7 @@ class Update extends CommonGLPI
         // Reset telemetry if its state is running, assuming it remained stuck due to telemetry service issue (see #7492).
         $crontask_telemetry = new CronTask();
         $crontask_telemetry->getFromDBbyName("Telemetry", "telemetry");
-        if ($crontask_telemetry->fields['state'] === CronTask::STATE_RUNNING) {
+        if (($crontask_telemetry->fields['state'] ?? null) === CronTask::STATE_RUNNING) {
             $crontask_telemetry->resetDate();
             $crontask_telemetry->resetState();
         }

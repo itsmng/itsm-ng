@@ -45,10 +45,13 @@ class OidcMapping extends CommonDBTM
         $targets = [];
         $scalars = ['name', 'firstname', 'realname', 'phone', 'phone2', 'mobile', 'language',
             'registration_number', 'comment'];
+        $labels = ['name' => __('Login'), 'firstname' => __('First name'), 'realname' => __('Surname'),
+            'phone' => __('Phone'), 'phone2' => __('Phone 2'), 'mobile' => __('Mobile phone'),
+            'language' => __('Language'), 'registration_number' => __('Administrative number'), 'comment' => __('Comments')];
         $fields = $DB->listFields('glpi_users');
         foreach (array_unique(array_merge($scalars, $CFG_GLPI['user_pref_field'] ?? [])) as $field) {
             if (isset($fields[$field]) && !preg_match('/password|token|auth|^id$|^_/', $field)) {
-                $targets[$field] = ['label' => $field, 'type' => preg_match('/^(tinyint|smallint|int|bigint)/', $fields[$field]['Type']) ? 'integer' : 'string'];
+                $targets[$field] = ['label' => $labels[$field] ?? $field, 'type' => preg_match('/^(tinyint|smallint|int|bigint)/', $fields[$field]['Type']) ? 'integer' : 'string'];
             }
         }
         foreach (['locations_id' => 'Location', 'usertitles_id' => 'UserTitle', 'usercategories_id' => 'UserCategory', 'users_id_supervisor' => 'User', 'default_requesttypes_id' => 'RequestType'] as $field => $class) {
@@ -57,7 +60,7 @@ class OidcMapping extends CommonDBTM
             }
         }
         $targets['email'] = ['label' => __('Email'), 'type' => 'email'];
-        $targets['picture'] = ['label' => __('Picture (managed file)'), 'type' => 'picture'];
+        $targets['picture'] = ['label' => __('Picture'), 'type' => 'picture'];
         $targets['groups'] = ['label' => __('Groups'), 'type' => 'groups'];
         return Plugin::doHookFunction('oidc_mapping_targets', $targets);
     }
@@ -461,8 +464,21 @@ class OidcMapping extends CommonDBTM
                 Html::redirect('auth.oidc_profile.php?id=' . (int) $providerId);
             }
         }
-        echo '<h2>' . OidcProvider::escape($source['name']) . '</h2><p><a href="' . OidcProvider::escape($CFG_GLPI['root_doc'] . '/front/auth.oidc.form.php?id=' . $providerId) . '">' . __('Configuration') . '</a></p>';
-        echo '<p>' . __('Claim paths accept JSON Pointer notation, for example /address/locality. Missing claims preserve existing values by default.') . '</p>';
+        $action = $CFG_GLPI['root_doc'] . '/front/auth.oidc_profile.php?id=' . (int) $providerId;
+        $rows = self::rows($providerId);
+        $selectedId = (int) ($_GET['mapping_id'] ?? 0);
+        $selected = ['id' => 0, 'claim_path' => ''];
+        foreach ($rows as $row) {
+            if ((int) $row['id'] === $selectedId) {
+                $selected = $row;
+                break;
+            }
+        }
+        if ($selectedId && !$selected['id']) {
+            throw new RuntimeException('Invalid OIDC mapping source.');
+        }
+        echo '<div class="d-flex align-items-center justify-content-between mb-3"><h2 class="mb-0">' . OidcProvider::escape($source['name']) . '</h2>';
+        echo '<a class="btn btn-secondary" href="' . OidcProvider::escape($CFG_GLPI['root_doc'] . '/front/auth.oidc.form.php?id=' . (int) $providerId) . '">' . __('Configuration') . '</a></div>';
         $targets = array_map(function ($target) {
             return $target['label'];
         }, self::targets());
@@ -472,27 +488,48 @@ class OidcMapping extends CommonDBTM
             'missing_policy' => [__('Missing value'), ['preserve' => __('Preserve'), 'clear' => __('Clear'), 'required' => __('Reject login')]],
             'transform' => [__('Transformation'), ['none' => __('None'), 'trim' => __('Trim'), 'lowercase' => __('Lowercase'), 'uppercase' => __('Uppercase')]],
             'lookup_mode' => [__('References'), ['id' => __('ID'), 'name' => __('Name'), 'create' => __('Create groups by name')]]];
-        foreach (array_merge(self::rows($providerId), [['id' => 0, 'claim_path' => '']]) as $row) {
-            echo '<form method="post"><input type="hidden" name="mapping_id" value="' . (int) $row['id'] . '"><div class="table-responsive"><table class="tab_cadre_fixe table"><tr>';
-            foreach ($columns as $key => $column) {
-                echo '<th><label for="mapping_' . (int) $row['id'] . '_' . $key . '">' . OidcProvider::escape($column[0]) . '</label></th>';
-            }
-            echo '<th>' . __('Actions') . '</th></tr><tr>';
-            foreach ($columns as $key => $column) {
-                echo '<td>';
-                if ($column[1] !== null) {
-                    OidcProvider::select($key, $column[1], $row[$key] ?? array_key_first($column[1]), 'mapping_' . (int) $row['id'] . '_' . $key);
-                } else {
-                    echo '<input class="form-control" id="mapping_' . (int) $row['id'] . '_' . $key . '" name="' . $key . '" value="' . OidcProvider::escape($row[$key] ?? '') . '">';
-                }
-                echo '</td>';
-            }
-            echo '<td><button class="btn btn-primary" name="save" value="1">' . ($row['id'] ? __('Save') : __('Add')) . '</button>';
-            if ($row['id']) {
-                echo ' <button class="btn btn-secondary" name="delete" value="1">' . __('Delete') . '</button>';
-            }
-            echo '</td></tr></table></div>';
-            Html::closeForm();
+        $values = [];
+        foreach ($rows as $row) {
+            $values[$row['id']] = [
+                '<code>' . OidcProvider::escape($row['claim_path']) . '</code>',
+                OidcProvider::escape($targets[$row['target']] ?? $row['target']),
+                OidcProvider::escape($columns['claim_source'][1][$row['claim_source']]),
+                '<a class="btn btn-sm btn-secondary" href="' . OidcProvider::escape($action . '&mapping_id=' . (int) $row['id'] . '#oidc-mapping-form') . '">' . __('Edit') . '</a>',
+            ];
         }
+        renderTwigTemplate('table.twig', [
+            'id' => 'oidcMappings', 'state_key' => 'OidcMapping_' . (int) $providerId,
+            'fields' => [$columns['claim_path'][0], $columns['target'][0], $columns['claim_source'][0], __('Actions')],
+            'values' => $values,
+        ]);
+        $inputs = [];
+        foreach ($columns as $key => $column) {
+            $input = ['type' => $column[1] === null ? 'text' : 'select', 'name' => $key,
+                'id' => 'mapping_' . (int) $selected['id'] . '_' . $key,
+                'value' => $selected[$key] ?? ($column[1] === null ? '' : array_key_first($column[1])),
+                'col_lg' => in_array($key, ['claim_source', 'claim_path', 'target'], true) ? 4 : 3];
+            if ($column[1] !== null) {
+                $input['values'] = array_map([OidcProvider::class, 'escape'], $column[1]);
+            } else {
+                $input['maxlength'] = 255;
+            }
+            $inputs[$key] = [$column[0] => $input];
+        }
+        $buttons = [['name' => 'save', 'value' => $selected['id'] ? __('Save') : __('Add'), 'class' => 'btn btn-primary']];
+        if ($selected['id']) {
+            $buttons[] = ['name' => 'delete', 'value' => __('Delete'), 'class' => 'btn btn-secondary', 'formnovalidate' => 'formnovalidate'];
+            $buttons[] = ['type' => 'button', 'value' => __('Cancel'), 'class' => 'btn btn-secondary',
+                'onclick' => "window.location.href='auth.oidc_profile.php?id=" . (int) $providerId . "'"];
+        }
+        renderTwigForm([
+            'action' => $action, 'attributes' => ['id' => 'oidc-mapping-form'], 'buttons' => $buttons,
+            'content' => [
+                $selected['id'] ? __('Edit mapping') : __('New mapping') => ['visible' => true, 'inputs' => array_merge(
+                    [['type' => 'hidden', 'name' => 'mapping_id', 'value' => (int) $selected['id']]],
+                    $inputs['claim_source'], $inputs['claim_path'], $inputs['target'],
+                    $inputs['sync_mode'], $inputs['missing_policy'], $inputs['transform'], $inputs['lookup_mode']
+                )],
+            ],
+        ]);
     }
 }
