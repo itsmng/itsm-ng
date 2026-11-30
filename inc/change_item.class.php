@@ -104,7 +104,6 @@ class Change_Item extends CommonItilObject_Item
         $number = count($types_iterator);
 
         if ($canedit) {
-            $used = json_encode(self::getUsedItems($instID));
             $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
             $form = [
                'action' => Toolbox::getItemTypeFormURL(__CLASS__),
@@ -134,7 +133,6 @@ class Change_Item extends CommonItilObject_Item
                            'hooks' => [
                               'change' => <<<JS
                               const itemtype = this.value;
-                              const usedItems = $used;
                               const dropdown = $('#dropdown_items_id');
                               if (dropdown.hasClass('select2-hidden-accessible')) {
                                  dropdown.select2('destroy');
@@ -142,7 +140,6 @@ class Change_Item extends CommonItilObject_Item
                               dropdown.empty().append(new Option($emptyLabel, 0));
                               const options = {theme: 'bootstrap-5'};
                               if (itemtype && itemtype !== '0') {
-                                 // recherche + pagination côté serveur : plus de limite à 100 éléments
                                  options.ajax = {
                                     url: '$CFG_GLPI[root_doc]/ajax/getDropdownValue.php',
                                     method: 'POST',
@@ -152,7 +149,6 @@ class Change_Item extends CommonItilObject_Item
                                        return {
                                           'itemtype'        : itemtype,
                                           'entity_restrict' : '{$change->fields["entities_id"]}',
-                                          'used'            : usedItems[itemtype] || [],
                                           'displaywith'     : ['contact', 'serial', 'otherserial'],
                                           'searchText'      : params.term,
                                           'page'            : params.page || 1,
@@ -309,21 +305,5 @@ class Change_Item extends CommonItilObject_Item
                 Change::showListForItem($item, $withtemplate);
         }
         return true;
-    }
-
-    /**
-     * Items already linked to a change, grouped by itemtype (excluded from the item search).
-     *
-     * @param integer $changes_id
-     *
-     * @return array
-    **/
-    public static function getUsedItems($changes_id)
-    {
-        $used = [];
-        foreach (getAllDataFromTable('glpi_changes_items', ['changes_id' => $changes_id]) as $val) {
-            $used[$val['itemtype']][] = $val['items_id'];
-        }
-        return $used;
     }
 }
