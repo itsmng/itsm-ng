@@ -120,7 +120,7 @@ class Update extends CommonGLPI {
       } else {
          $currents = Config::getConfigurationValues(
             'core',
-            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion']
+            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion', 'oidc_schema_ready']
          );
 
          if (!isset($currents['dbversion'])) {
@@ -559,6 +559,7 @@ class Update extends CommonGLPI {
             update1611to1619();
             break;
 
+         case '1.6.20':
          case ITSM_VERSION:
          case ITSM_SCHEMA_VERSION:
             break;
@@ -576,6 +577,9 @@ class Update extends CommonGLPI {
                die(1);
             }
       }
+
+        require_once GLPI_ROOT . '/install/oidc-migration.php';
+        migrateOidcProviders(false);
 
       // Update version number and default langage and new version_founded ---- LEAVE AT THE END
       Config::setConfigurationValues('core', ['version'             => ITSM_VERSION,

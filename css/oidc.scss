@@ -1,0 +1,124 @@
+#page .oidc-mappings {
+   max-width: 950px;
+   margin: 0 auto;
+
+   .tab_cadre_fixe {
+      display: table;
+      box-sizing: border-box;
+
+      > tbody {
+         display: table-row-group;
+         width: auto;
+
+         > tr {
+            display: table-row;
+            width: auto;
+
+            > th, > td {
+               display: table-cell;
+               box-sizing: border-box;
+               width: auto;
+            }
+         }
+      }
+   }
+
+   .oidc-mappings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+
+      h2 { margin: 0; }
+   }
+
+   .oidc-mapping-list {
+      margin-bottom: 24px;
+      table-layout: fixed;
+
+      th:first-child { width: 40%; }
+      th:last-child { width: 80px; }
+      th, td {
+         box-sizing: border-box;
+         padding: 12px;
+      }
+      code { overflow-wrap: anywhere; }
+   }
+
+   .oidc-mapping th,
+   .oidc-mapping td {
+      padding: 12px;
+   }
+
+   .oidc-mapping-fields {
+      display: grid;
+      grid-template-columns: 1fr 2fr 2fr;
+      gap: 16px;
+   }
+
+   .oidc-mapping-field {
+      min-width: 0;
+
+      label {
+         display: block;
+         margin-bottom: 7px;
+      }
+
+      input[type=text] {
+         box-sizing: border-box;
+         width: 100%;
+         max-width: 100%;
+         height: 22px;
+      }
+
+      .select2-container {
+         max-width: 100%;
+      }
+
+      .select2-selection {
+         max-width: none;
+      }
+   }
+
+   .oidc-mapping-options {
+      .oidc-mapping-fields {
+         grid-template-columns: repeat(4, minmax(0, 1fr));
+         margin-top: 16px;
+      }
+   }
+
+   .oidc-mapping-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+   }
+
+   @media (max-width: 700px) {
+      .oidc-mapping-fields,
+      .oidc-mapping-options .oidc-mapping-fields {
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .oidc-mapping-field:last-child:nth-child(3) {
+         grid-column: 1 / -1;
+      }
+   }
+
+   @media (max-width: 490px) {
+      .oidc-mapping-list {
+         th:first-child { width: 35%; }
+         th:last-child { width: 70px; }
+         th, td {
+            padding: 8px;
+            overflow-wrap: anywhere;
+         }
+      }
+
+      .oidc-mapping-fields,
+      .oidc-mapping-options .oidc-mapping-fields {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+}
