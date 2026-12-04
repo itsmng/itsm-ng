@@ -126,7 +126,6 @@ class Appliance_Item extends CommonDBRelation
             $entity_restrict = [(int) $appliance->getEntityID()];
         }
         $entity_restrict_js = json_encode(array_values($entity_restrict));
-        $used = json_encode(self::getUsedItems($ID));
         $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
 
         $items = $DB->request([
@@ -182,7 +181,6 @@ class Appliance_Item extends CommonDBRelation
                                 'hooks' => [
                                     'change' => <<<JS
                                         const entityRestrict = $entity_restrict_js;
-                                        const usedItems = $used;
                                         const itemtype = this.value;
                                         const target = $('#dropdown_items_id');
                                         if (target.hasClass('select2-hidden-accessible')) {
@@ -201,7 +199,6 @@ class Appliance_Item extends CommonDBRelation
                                                     return {
                                                         'itemtype'        : itemtype,
                                                         'entity_restrict' : entityRestrict,
-                                                        'used'            : usedItems[itemtype] || [],
                                                         'displaywith'     : ['contact', 'serial', 'otherserial'],
                                                         'searchText'      : params.term,
                                                         'page'            : params.page || 1,
@@ -490,21 +487,5 @@ class Appliance_Item extends CommonDBRelation
                 Appliance_Item_Relation::class,
             ]
         );
-    }
-
-    /**
-     * Items already linked to an appliance, grouped by itemtype (excluded from the item search).
-     *
-     * @param integer $appliances_id
-     *
-     * @return array
-    **/
-    public static function getUsedItems($appliances_id)
-    {
-        $used = [];
-        foreach (getAllDataFromTable(self::getTable(), [self::$items_id_1 => $appliances_id]) as $val) {
-            $used[$val['itemtype']][] = $val['items_id'];
-        }
-        return $used;
     }
 }
