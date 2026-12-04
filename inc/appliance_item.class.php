@@ -126,6 +126,8 @@ class Appliance_Item extends CommonDBRelation
             $entity_restrict = [(int) $appliance->getEntityID()];
         }
         $entity_restrict_js = json_encode(array_values($entity_restrict));
+        $used = json_encode(self::getUsedItems($ID));
+        $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
 
         $items = $DB->request([
             'FROM' => self::getTable(),
@@ -180,35 +182,35 @@ class Appliance_Item extends CommonDBRelation
                                 'hooks' => [
                                     'change' => <<<JS
                                         const entityRestrict = $entity_restrict_js;
+                                        const usedItems = $used;
+                                        const itemtype = this.value;
                                         const target = $('#dropdown_items_id');
-                                        const selectedType = this.value;
-                                        target.empty();
-                                        if (!selectedType) {
-                                            return;
+                                        if (target.hasClass('select2-hidden-accessible')) {
+                                            target.select2('destroy');
                                         }
-                              $.ajax({
-                                    method: "POST",
-                                    url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                    data: {
-                                                    itemtype: selectedType,
-                                       display_emptychoice: 1,
-                                                    entity_restrict: entityRestrict,
-                                    },
-                                    success: function(response) {
-                                       const data = response.results;
-                                       for (let i = 0; i < data.length; i++) {
-                                          if (data[i].children) {
-                                                            const group = target
-                                                .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                             for (let j = 0; j < data[i].children.length; j++) {
-                                                group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                             }
-                                          } else {
-                                                            target.append("<option value='" + data[i].id + "'>" + data[i].text + "</option>");
-                                          }
-                                       }
-                                    }
-                                 });
+                                        target.empty().append(new Option($emptyLabel, 0));
+                                        const options = {theme: 'bootstrap-5'};
+                                        if (itemtype && itemtype !== '0') {
+                                            // recherche + pagination côté serveur : plus de limite à 100 éléments
+                                            options.ajax = {
+                                                url: '$CFG_GLPI[root_doc]/ajax/getDropdownValue.php',
+                                                method: 'POST',
+                                                dataType: 'json',
+                                                delay: 250,
+                                                data: function (params) {
+                                                    return {
+                                                        'itemtype'        : itemtype,
+                                                        'entity_restrict' : entityRestrict,
+                                                        'used'            : usedItems[itemtype] || [],
+                                                        'displaywith'     : ['contact', 'serial', 'otherserial'],
+                                                        'searchText'      : params.term,
+                                                        'page'            : params.page || 1,
+                                                        'page_limit'      : 100
+                                                    };
+                                                }
+                                            };
+                                        }
+                                        target.select2(options);
                            JS,
                                 ]
                             ],
@@ -488,5 +490,21 @@ class Appliance_Item extends CommonDBRelation
                 Appliance_Item_Relation::class,
             ]
         );
+    }
+
+    /**
+     * Items already linked to an appliance, grouped by itemtype (excluded from the item search).
+     *
+     * @param integer $appliances_id
+     *
+     * @return array
+    **/
+    public static function getUsedItems($appliances_id)
+    {
+        $used = [];
+        foreach (getAllDataFromTable(self::getTable(), [self::$items_id_1 => $appliances_id]) as $val) {
+            $used[$val['itemtype']][] = $val['items_id'];
+        }
+        return $used;
     }
 }
