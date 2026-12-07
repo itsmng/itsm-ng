@@ -5154,10 +5154,6 @@ JAVASCRIPT
                stripslashes((string) $on_change) . "});";
         }
 
-        $js .= "$('label').filter(function() {
-            return $(this).attr('for') === field_id;
-         }).on('click', function(){ select.select2('open'); });";
-
         $output .= Html::scriptBlock('$(function() {' . $js . '});');
         return $output;
     }

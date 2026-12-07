@@ -572,6 +572,24 @@ if ($(window).width() <= 700) {
   };
 }
 
+$(document).on('click', 'label', function (event) {
+  const select = this.control;
+  if (!select?.matches('select.select2-hidden-accessible')) {
+    return;
+  }
+
+  const target = $(event.target);
+  if (target.closest('a, button, input, textarea').length) {
+    return;
+  }
+
+  // Chrome can activate the native select through its label even after Select2 hides it.
+  event.preventDefault();
+  if (!target.closest('.select2-container').length) {
+    $(select).select2('open');
+  }
+});
+
 var langSwitch = function(elt) {
   var _url = elt.attr('href').replace(/front\/preference.+/, 'ajax/switchlang.php');
   $.ajax({

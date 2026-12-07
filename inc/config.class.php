@@ -1218,7 +1218,6 @@ class Config extends CommonDBTM
              width: '100%',
              escapeMarkup: function(m) { return m; }
          });
-         $('label[for=theme-selector]').on('click', function(){ $('#theme-selector').select2('open'); });
       ");
         $tz_warning = '';
 
