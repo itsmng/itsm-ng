@@ -550,15 +550,20 @@ class Update extends CommonGLPI {
          case "1.6.16":
          case "1.6.17":
          case "1.6.18":
-         case "1.6.19":
-         case "1.6.20":
-         case "1.6.21":
             include_once "{$updir}itsm_update_1610_1611.php";
             update1610to1611();
             include_once "{$updir}itsm_update_1611_1619.php";
             update1611to1619();
-            break;
 
+            // no break
+         case '1.6.19':
+         case '1.6.20':
+         case '1.6.21':
+         case '1.6.22':
+            include_once "{$updir}itsm_update_1619_1623.php";
+            update1619to1623();
+
+            // no break
          case ITSM_VERSION:
          case ITSM_SCHEMA_VERSION:
             break;

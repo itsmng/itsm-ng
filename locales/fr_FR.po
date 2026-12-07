@@ -23593,3 +23593,401 @@ msgstr "Mettre l’arrière-plan des tickets en surbrillance"
 #: inc/requesttype.class.php:105
 msgid "Invalid highlight color. Use a six-digit hexadecimal color."
 msgstr "Couleur de surbrillance invalide. Utilisez une couleur hexadécimale à six chiffres."
+
+#: inc/auth.class.php:1695 inc/auth.class.php:1745
+msgid "Issuer URL"
+msgstr "URL de l’émetteur"
+
+#: inc/auth.class.php:1696
+msgid "No automatic login"
+msgstr "Aucune connexion automatique"
+
+#: inc/auth.class.php:1704
+msgid "Automatic login source"
+msgstr "Source de connexion automatique"
+
+#: inc/auth.class.php:1747
+msgid "Discovered issuer URL"
+msgstr "URL de l’émetteur découverte"
+
+#: inc/auth.class.php:1750
+msgid "Use discovered issuer"
+msgstr "Utiliser l’émetteur découvert"
+
+#: inc/auth.class.php:1752
+msgid "Client ID"
+msgstr "Identifiant client"
+
+#: inc/auth.class.php:1753
+msgid "Client secret"
+msgstr "Secret client"
+
+#: inc/auth.class.php:1754
+msgid "Scopes"
+msgstr "Périmètres (scopes)"
+
+#: inc/auth.class.php:1755
+msgid "Use PKCE (S256)"
+msgstr "Utiliser PKCE (S256)"
+
+#: inc/auth.class.php:1759
+msgid "Account linking"
+msgstr "Liaison des comptes"
+
+#: inc/auth.class.php:1760
+msgid "Username"
+msgstr "Identifiant"
+
+#: inc/auth.class.php:1762
+msgid "Migrated legacy policy"
+msgstr "Mode de liaison hérité"
+
+#: inc/auth.class.php:1764
+msgid "Initial account linking"
+msgstr "Liaison initiale des comptes"
+
+#: inc/auth.class.php:1765
+msgid "Allow user creation"
+msgstr "Autoriser la création de comptes"
+
+#: inc/auth.class.php:1766 inc/oidcmapping.class.php:497
+msgid "ID token"
+msgstr "Jeton d’identité"
+
+#: inc/auth.class.php:1767
+msgid "Username claim path"
+msgstr "Chemin de l’attribut d’identifiant"
+
+#: inc/auth.class.php:1768
+msgid "Username claim payload"
+msgstr "Source de l’attribut d’identifiant"
+
+#: inc/auth.class.php:1769
+msgid "Email claim path"
+msgstr "Chemin de l’attribut de courriel"
+
+#: inc/auth.class.php:1770
+msgid "Email claim payload"
+msgstr "Source de l’attribut de courriel"
+
+#: inc/auth.class.php:1773
+msgid "Allow email linking without a verification claim"
+msgstr "Autoriser la liaison par courriel sans attribut de vérification"
+
+#: inc/auth.class.php:1777
+msgid "Login button"
+msgstr "Bouton de connexion"
+
+#: inc/auth.class.php:1778
+msgid "Login button text"
+msgstr "Texte du bouton de connexion"
+
+#: inc/auth.class.php:1779
+msgid "OpenID Connect"
+msgstr "OpenID Connect"
+
+#: inc/auth.class.php:1780
+msgid "Login button icon"
+msgstr "Icône du bouton de connexion"
+
+#: inc/auth.class.php:1784
+msgid "Login button color"
+msgstr "Couleur du bouton de connexion"
+
+#: inc/auth.class.php:1786
+msgid "Use a custom color"
+msgstr "Utiliser une couleur personnalisée"
+
+#: inc/auth.class.php:1792
+msgid "Advanced settings"
+msgstr "Paramètres avancés"
+
+#: inc/auth.class.php:1794
+msgid "Certificate path"
+msgstr "Chemin du certificat"
+
+#: inc/auth.class.php:1795
+msgid "Logout return URL"
+msgstr "URL de retour après déconnexion"
+
+#: inc/auth.class.php:1796
+msgid "Required plugin"
+msgstr "Plugin requis"
+
+#: inc/auth.class.php:1804
+msgid "Check saved issuer"
+msgstr "Vérifier l’émetteur enregistré"
+
+#: inc/console/oidc/oidccheckissuerscommand.class.php:53
+msgid "Check saved OpenID Connect issuers before or after a database upgrade"
+msgstr "Vérifier les émetteurs OpenID Connect enregistrés avant ou après une mise à niveau de la base de données"
+
+#: inc/console/oidc/oidccheckissuerscommand.class.php:64
+msgid "Legacy OpenID Connect"
+msgstr "Ancienne configuration OpenID Connect"
+
+#: inc/console/oidc/oidccheckissuerscommand.class.php:72
+msgid "No active OpenID Connect sources to check."
+msgstr "Aucune source OpenID Connect active à vérifier."
+
+#: inc/console/oidc/oidccheckissuerscommand.class.php:88
+#, php-format
+msgid "Saved issuer %1$s differs from discovered issuer %2$s."
+msgstr "L’émetteur enregistré « %1$s » diffère de l’émetteur découvert « %2$s »."
+
+#: inc/console/oidc/oidccheckissuerscommand.class.php:95
+msgid "Issuer URL matches."
+msgstr "L’URL de l’émetteur correspond."
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:53
+msgid "Remove the identity link for an account and OpenID Connect source"
+msgstr "Supprimer le lien d’identité entre un compte et une source OpenID Connect"
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:54
+msgid "OIDC source ID"
+msgstr "Identifiant de la source OIDC"
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:55
+msgid "User ID"
+msgstr "Identifiant de l’utilisateur"
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:65
+msgid "Provide a valid OIDC source ID and user ID."
+msgstr "Indiquez un identifiant de source OIDC et un identifiant d’utilisateur valides."
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:73
+msgid "Unable to remove the OpenID Connect identity link."
+msgstr "Impossible de supprimer le lien d’identité OpenID Connect."
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:76
+msgid "OpenID Connect identity link removed."
+msgstr "Le lien d’identité OpenID Connect a été supprimé."
+
+#: inc/console/oidc/oidcunlinkcommand.class.php:77
+msgid "No OpenID Connect identity link was found for this account and source."
+msgstr "Aucun lien d’identité OpenID Connect trouvé pour ce compte et cette source."
+
+#: inc/console/oidc/oidcupdatecommand.class.php:52
+msgid "Only synchronize this OIDC source"
+msgstr "Synchroniser uniquement cette source OIDC"
+
+#: inc/console/oidc/oidcupdatecommand.class.php:53
+msgid "Mark OIDC identities for synchronization on their next login"
+msgstr "Marquer les identités OIDC pour les synchroniser à leur prochaine connexion"
+
+#: inc/oidc.class.php:214
+msgid "OIDC login failed. Check the source configuration or contact your administrator."
+msgstr "La connexion OIDC a échoué. Vérifiez la configuration de la source ou contactez votre administrateur."
+
+#: inc/oidcmapping.class.php:64
+msgid "Groups"
+msgstr "Groupes"
+
+#: inc/oidcmapping.class.php:71
+msgid "Use a claim name or a JSON Pointer such as /address/locality."
+msgstr "Utilisez un nom d’attribut ou un pointeur JSON, par exemple /address/locality."
+
+#: inc/oidcmapping.class.php:115
+msgid "OIDC mapping values must be strings."
+msgstr "Les valeurs de correspondance OIDC doivent être des chaînes de caractères."
+
+#: inc/oidcmapping.class.php:123
+msgid "Invalid OIDC mapping target."
+msgstr "Le champ cible de la correspondance OIDC est invalide."
+
+#: inc/oidcmapping.class.php:134
+#, php-format
+msgid "Invalid OIDC mapping option: %s"
+msgstr "Option de correspondance OIDC invalide : %s"
+
+#: inc/oidcmapping.class.php:138
+msgid "Email and username mappings cannot clear existing values."
+msgstr "Les correspondances du courriel et de l’identifiant ne peuvent pas effacer les valeurs existantes."
+
+#: inc/oidcmapping.class.php:141
+msgid "Automatic creation is only supported for groups."
+msgstr "La création automatique est uniquement possible pour les groupes."
+
+#: inc/oidcmapping.class.php:459 inc/oidcmapping.class.php:489
+msgid "Invalid OIDC mapping source."
+msgstr "La source de la correspondance OIDC est invalide."
+
+#: inc/oidcmapping.class.php:469
+msgid "Unable to save OIDC mapping."
+msgstr "Impossible d’enregistrer la correspondance OIDC."
+
+#: inc/oidcmapping.class.php:497
+msgid "Payload"
+msgstr "Source de l’attribut"
+
+#: inc/oidcmapping.class.php:498
+msgid "Claim path"
+msgstr "Chemin de l’attribut"
+
+#: inc/oidcmapping.class.php:498
+msgid "User field"
+msgstr "Champ de l’utilisateur"
+
+#: inc/oidcmapping.class.php:499
+msgid "Apply on"
+msgstr "Appliquer lors de"
+
+#: inc/oidcmapping.class.php:499
+msgid "Every login"
+msgstr "Chaque connexion"
+
+#: inc/oidcmapping.class.php:499
+msgid "Creation"
+msgstr "Création"
+
+#: inc/oidcmapping.class.php:500
+msgid "Missing value"
+msgstr "Valeur manquante"
+
+#: inc/oidcmapping.class.php:500
+msgid "Reject login"
+msgstr "Refuser la connexion"
+
+#: inc/oidcmapping.class.php:501
+msgid "Transformation"
+msgstr "Transformation"
+
+#: inc/oidcmapping.class.php:501
+msgid "Trim"
+msgstr "Supprimer les espaces en début et en fin"
+
+#: inc/oidcmapping.class.php:502
+msgid "References"
+msgstr "Références"
+
+#: inc/oidcmapping.class.php:502
+msgid "Create groups by name"
+msgstr "Créer les groupes par nom"
+
+#: inc/oidcmapping.class.php:533
+msgid "Edit mapping"
+msgstr "Modifier la correspondance"
+
+#: inc/oidcmapping.class.php:533
+msgid "New mapping"
+msgstr "Nouvelle correspondance"
+
+#: inc/oidcmapping.class.php:539
+msgid "Clear OIDC-managed groups when the list is empty"
+msgstr "Retirer les groupes gérés par OIDC lorsque la liste est vide"
+
+#: inc/oidcprovider.class.php:47
+msgid "OpenID Connect sources"
+msgstr "Sources OpenID Connect"
+
+#: inc/oidcprovider.class.php:64
+msgid "OIDC source is unavailable."
+msgstr "La source OIDC est indisponible."
+
+#: inc/oidcprovider.class.php:68
+msgid "The plugin required by this OIDC source is unavailable."
+msgstr "Le plugin requis par cette source OIDC est indisponible."
+
+#: inc/oidcprovider.class.php:101
+msgid "OIDC configuration values must be strings."
+msgstr "Les valeurs de configuration OIDC doivent être des chaînes de caractères."
+
+#: inc/oidcprovider.class.php:107
+msgid "Name, issuer and client ID are required."
+msgstr "Le nom, l’émetteur et l’identifiant client sont obligatoires."
+
+#: inc/oidcprovider.class.php:118
+msgid "Invalid account-linking policy."
+msgstr "Le mode de liaison des comptes est invalide."
+
+#: inc/oidcprovider.class.php:121
+msgid "The legacy linking policy is reserved for migrated sources."
+msgstr "Le mode de liaison hérité est réservé aux sources migrées."
+
+#: inc/oidcprovider.class.php:124
+msgid "Invalid OIDC plugin name."
+msgstr "Le nom du plugin OIDC est invalide."
+
+#: inc/oidcprovider.class.php:131
+msgid "Invalid OIDC account-matching payload."
+msgstr "La source de l’attribut utilisé pour la liaison des comptes est invalide."
+
+#: inc/oidcprovider.class.php:139
+msgid "The OIDC button text cannot exceed 255 characters."
+msgstr "Le texte du bouton de connexion OIDC ne doit pas dépasser 255 caractères."
+
+#: inc/oidcprovider.class.php:143
+msgid "Use a six-digit hexadecimal button color."
+msgstr "Utilisez un code couleur hexadécimal à six chiffres pour le bouton."
+
+#: inc/oidcprovider.class.php:148
+msgid "Invalid OIDC button icon."
+msgstr "L’icône du bouton de connexion est invalide."
+
+#: inc/oidcprovider.class.php:166
+msgid "Invalid OIDC URL."
+msgstr "L’URL OIDC est invalide."
+
+#: inc/oidcprovider.class.php:170
+msgid "OIDC URLs must use HTTPS."
+msgstr "Les URL OIDC doivent utiliser HTTPS."
+
+#: inc/oidcprovider.class.php:173
+msgid "OIDC URLs cannot contain credentials or fragments."
+msgstr "Les URL OIDC ne peuvent contenir ni identifiants de connexion ni fragments."
+
+#: inc/oidcprovider.class.php:176
+msgid "The OIDC issuer cannot contain a query string."
+msgstr "L’URL de l’émetteur OIDC ne peut pas contenir de paramètres de requête."
+
+#: inc/oidcprovider.class.php:202
+msgid "Unable to load the OpenID Connect discovery document."
+msgstr "Impossible de charger le document de découverte OpenID Connect."
+
+#: inc/oidcprovider.class.php:210
+msgid "The OpenID Connect discovery document does not contain an issuer URL."
+msgstr "Le document de découverte OpenID Connect ne contient pas d’URL d’émetteur."
+
+#: inc/oidcprovider.class.php:235
+msgid "An explicit OIDC source is required."
+msgstr "Sélectionnez une source OpenID Connect."
+
+#: inc/oidcprovider.class.php:250
+#, php-format
+msgid "%s (inactive)"
+msgstr "%s (inactif)"
+
+#: inc/oidcprovider.class.php:253
+#, php-format
+msgid "%s (unavailable)"
+msgstr "%s (indisponible)"
+
+#: inc/oidcprovider.class.php:263
+msgctxt "Font Awesome icon style"
+msgid "Regular"
+msgstr "Contour"
+
+#: inc/oidcprovider.class.php:264
+msgctxt "Font Awesome icon style"
+msgid "Brand"
+msgstr "Marque"
+
+#: inc/oidcprovider.class.php:273
+msgid "No icon"
+msgstr "Aucune icône"
+
+#: inc/oidcprovider.class.php:352
+msgid "The issuer URL matches the discovery document."
+msgstr "L’URL de l’émetteur correspond au document de découverte."
+
+#: inc/oidcprovider.class.php:362
+msgid "Check the issuer again before saving the discovered URL."
+msgstr "Vérifiez de nouveau l’émetteur avant d’enregistrer l’URL découverte."
+
+#: inc/oidcprovider.class.php:391
+msgid "Unable to save OIDC source."
+msgstr "Impossible d’enregistrer la source OIDC."
+
+#: inc/ruleright.class.php:246
+msgid "OpenID Connect source"
+msgstr "Source OpenID Connect"
