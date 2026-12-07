@@ -42,6 +42,7 @@ use User;
 use Glpi\Console\AbstractCommand;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Exception\RuntimeException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
@@ -207,7 +208,7 @@ class SynchronizeUsersCommand extends AbstractCommand
 
             $servers_iterator = $this->db->request(
                 [
-                  'SELECT' => ['id', 'name'],
+                  'SELECT' => ['id', 'name', 'condition'],
                   'FROM'   => AuthLDAP::getTable(),
                   'WHERE'  => [
                      'id' => $servers_id,
@@ -215,13 +216,25 @@ class SynchronizeUsersCommand extends AbstractCommand
                 ]
             );
             $servers_names = [];
+            $server_filters = [];
             foreach ($servers_iterator as $server) {
                 $servers_names[] = sprintf(__('%1$s (%2$s)'), $server['name'], $server['id']);
+                if (!empty($server['condition'])) {
+                    $condition = OutputFormatter::escape($server['condition']);
+                    $server_filters[] = count($servers_id) > 1
+                        ? sprintf('%s: %s', $server['id'], $condition)
+                        : $condition;
+                }
             }
 
             $informations = new Table($output);
             $informations->addRow([__('LDAP servers'), implode(', ', $servers_names)]);
-            $informations->addRow([__('LDAP filter'), $ldap_filter]);
+            $informations->addRow([
+                __('LDAP filter'),
+                ($ldap_filter ?? '') !== ''
+                    ? OutputFormatter::escape($ldap_filter)
+                    : implode("\n", $server_filters),
+            ]);
             $informations->addRow([__('Begin date'), $begin_date]);
             $informations->addRow([__('End date'), $end_date]);
             $informations->render();
