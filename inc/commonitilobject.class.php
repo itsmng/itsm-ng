@@ -5221,7 +5221,7 @@ abstract class CommonITILObject extends CommonDBTM
         return $baseTitle;
     }
 
-    protected function getITILActorPanels($ID, array $options, $tt)
+    protected function getITILActorPanels($ID, array $options, $tt, bool $helpdesk = false)
     {
         $isNew = $this->isNewID($ID);
         $hiddenFields = $this->getITILActorTemplateHiddenFields($tt);
@@ -5237,7 +5237,9 @@ abstract class CommonITILObject extends CommonDBTM
             $canAssignToMe = false;
         }
 
-        $entityId = (int)($options['entities_id'] ?? $this->fields['entities_id'] ?? 0);
+        $entityId = (int)($helpdesk
+            ? Session::getActiveEntity()
+            : ($options['entities_id'] ?? $this->fields['entities_id'] ?? 0));
         $defaultUseNotification = Entity::getUsedConfig('is_notif_enable_default', $entityId, '', 1);
         $assignAllowed = ($isNew
             ? $this->isAllowedStatus(CommonITILObject::INCOMING, CommonITILObject::ASSIGNED)
@@ -5303,7 +5305,14 @@ abstract class CommonITILObject extends CommonDBTM
 
         $panels = [];
         foreach ($roleDefinitions as $panelDefinition) {
+            if ($helpdesk && $panelDefinition['action'] !== CommonITILActor::OBSERVER) {
+                continue;
+            }
+
             $definitions = $this->getITILActorFieldDefinitions($panelDefinition['action'], $entityId);
+            if ($helpdesk) {
+                $definitions = array_intersect_key($definitions, ['user' => true]);
+            }
             $actorTypes = [];
             foreach ($panelDefinition['allowedTypes'] as $type) {
                 if (!isset($definitions[$type])) {
@@ -5375,6 +5384,18 @@ abstract class CommonITILObject extends CommonDBTM
                 ];
             }
 
+            $userSelector = null;
+            if ($helpdesk && isset($fieldMap['user'])) {
+                $userSelector = [
+                    'type'     => 'select',
+                    'name'     => $fieldMap['user']['tempValueField'],
+                    'itemtype' => User::class,
+                    'right'    => 'all',
+                    'actions'  => [],
+                ];
+                expandSelect($userSelector, ['entities_id' => $entityId]);
+            }
+
             $panels[] = [
                 'id'          => sprintf('itil-actor-%s-%s', $panelDefinition['actorType'], mt_rand()),
                 'title'       => $panelDefinition['title'],
@@ -5387,6 +5408,7 @@ abstract class CommonITILObject extends CommonDBTM
                 'actorTypes'  => $actorTypes,
                 'defaultType' => $defaultType,
                 'fieldMap'    => $fieldMap,
+                'userSelector' => $userSelector,
                 'values'      => $values,
                 'hidden'      => !$actorTypes && !array_filter($values, static fn ($actor) => !$actor['hidden']),
                 'selfAssign'  => !empty($panelDefinition['selfAssign']) ? [
@@ -5401,13 +5423,14 @@ abstract class CommonITILObject extends CommonDBTM
         return $panels;
     }
 
-    protected function renderITILActorPanels($ID, array $options, $tt): void
+    protected function renderITILActorPanels($ID, array $options, $tt, bool $helpdesk = false): void
     {
         global $CFG_GLPI;
 
         renderTwigTemplate('itil/actorPanel.twig', [
-            'panels'   => $this->getITILActorPanels($ID, $options, $tt),
+            'panels'   => $this->getITILActorPanels($ID, $options, $tt, $helpdesk),
             'root_doc' => $CFG_GLPI['root_doc'],
+            'helpdesk' => $helpdesk,
         ]);
     }
 

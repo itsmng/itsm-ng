@@ -239,7 +239,7 @@
 
   <div class="row g-3 justify-content-center">
     {% for panel in panels %}
-      <div class="col-12 col-md-10 col-lg-6 col-xl-4 itil-actor-col{% if panel.hidden %} d-none{% endif %}">
+      <div class="col-12 {% if helpdesk %}col-lg-8{% else %}col-md-10 col-lg-6 col-xl-4{% endif %} itil-actor-col{% if panel.hidden %} d-none{% endif %}">
         <section class="itil-actor-card"
                  data-panel-id="{{ panel.id }}"
                  data-actor-role="{{ panel.actorType }}"
@@ -295,23 +295,44 @@
               </div>
             </div>
           {% elseif panel.allowAdd and panel.actorTypes %}
-            <div class="itil-actor-picker">
+            <div class="itil-actor-picker"{% if helpdesk %} data-role="selector-container"{% endif %}>
               <div class="itil-actor-picker__top">
-                <div class="itil-actor-picker__field">
-                  <label class="form-label" for="{{ panel.id }}_type">{{ 'Actor type'|trans }}</label>
-                  <select id="{{ panel.id }}_type" class="form-select form-select-sm" data-role="type-selector">
-                    {% for label, value in panel.actorTypes %}
-                      <option value="{{ value }}" {% if panel.defaultType == value %}selected{% endif %}>{{ label|raw }}</option>
-                    {% endfor %}
-                  </select>
-                </div>
+                {% if helpdesk %}
+                  <input type="hidden" value="{{ panel.defaultType }}" data-role="type-selector">
+                  <div class="itil-actor-picker__field">
+                    {{ renderInput(panel.userSelector|merge({'aria-label': 'User'|trans}), root_doc) }}
+                  </div>
+                {% else %}
+                  <div class="itil-actor-picker__field">
+                    <label class="form-label" for="{{ panel.id }}_type">{{ 'Actor type'|trans }}</label>
+                    <select id="{{ panel.id }}_type" class="form-select form-select-sm" data-role="type-selector">
+                      {% for label, value in panel.actorTypes %}
+                        <option value="{{ value }}" {% if panel.defaultType == value %}selected{% endif %}>{{ label|raw }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                {% endif %}
                 <div>
                   <button type="button" class="btn btn-primary btn-sm" data-role="add-actor">
                     {{ 'Add'|trans }}
                   </button>
                 </div>
               </div>
-              <div class="itil-actor-picker__details" data-role="selector-container"></div>
+              {% if helpdesk %}
+                {% set user = panel.fieldMap.user %}
+                <label class="d-flex align-items-center gap-2">
+                  {{ renderInput({
+                    'type': 'checkbox',
+                    'name': user.tempNotifFieldPrefix,
+                    'value': user.defaultUseNotification,
+                    'no_zero': true,
+                    'aria-label': 'Email followup'|trans,
+                  }, root_doc) }}
+                  {{ 'Email followup'|trans }}
+                </label>
+              {% else %}
+                <div class="itil-actor-picker__details" data-role="selector-container"></div>
+              {% endif %}
             </div>
           {% endif %}
 
@@ -685,7 +706,7 @@
         });
       });
 
-      if ($typeSelector.length) {
+      if ($typeSelector.is('select')) {
         loadSelector($typeSelector.val());
       }
 

@@ -25164,6 +25164,11 @@ msgstr "Impossible de charger les acteurs."
 msgid "Manage email followup"
 msgstr "Gérer le suivi par courriel"
 
+#: templates/itil/actorPanel.twig:383 templates/itil/actorPanel.twig:390
+#: templates/itil/actorPanel.twig:547
+msgid "Remove"
+msgstr "Retirer"
+
 msgid "New actors are added when you save the ticket."
 msgstr "Les nouveaux acteurs sont ajoutés lorsque vous enregistrez le ticket."
 

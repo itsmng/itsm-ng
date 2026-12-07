@@ -105,6 +105,60 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
+test('preserves Helpdesk watchers and their email preferences when the form reloads and saves', async ({
+  baseURL, browser, page, request,
+}) => {
+  const helpdesk = await browser.newPage({ baseURL });
+  const ticketName = `Helpdesk watchers ${Date.now()}`;
+  let savedWatcherId: number;
+  let removedWatcherId: number;
+
+  try {
+    await login(helpdesk, 'post-only', 'postonly');
+    await helpdesk.goto('/front/helpdesk.public.php?create_ticket=1');
+
+    const form = helpdesk.locator('form[action$="/front/tracking.injector.php"]');
+    const panel = getActorPanel(helpdesk, 'observer');
+    await expect(panel).toBeVisible();
+    await expect(form.locator('.itil-actor-card')).toHaveCount(1);
+
+    [savedWatcherId, removedWatcherId] = await getAvailableObserverUserIds(panel, 2);
+    for (const [userId, notify] of [[savedWatcherId, false], [removedWatcherId, true]] as const) {
+      await selectObserver(panel, String(userId));
+      await panel.getByRole('switch', { name: 'Email followup' }).setChecked(notify);
+      await panel.locator('[data-role="add-actor"]').click();
+    }
+
+    const savedWatcher = panel.locator(`[data-actor-entry][data-entry-id="${savedWatcherId}"]`);
+    const removedWatcher = panel.locator(`[data-actor-entry][data-entry-id="${removedWatcherId}"]`);
+    await removedWatcher.getByRole('button', { name: 'Remove' }).click();
+
+    const type = form.locator('select[name="type"]');
+    await Promise.all([
+      helpdesk.waitForResponse((response) =>
+        response.url().endsWith('/front/tracking.injector.php')
+        && response.request().method() === 'POST'
+        && response.ok()),
+      type.selectOption(await type.inputValue() === '1' ? '2' : '1'),
+    ]);
+
+    await expect(savedWatcher.locator('input[name="_users_id_observer_notif[use_notification][]"]')).toHaveValue('0');
+    await expect(removedWatcher).toHaveCount(0);
+
+    await form.locator('input[name="name"]').fill(ticketName);
+    await form.getByRole('textbox', { name: /Rich Text Editor/ }).fill('Created from the simplified interface.');
+    await submitForm(helpdesk, 'add', form);
+  } finally {
+    await helpdesk.close();
+  }
+
+  const ticketId = await waitForTicketIdByName(request, ticketName);
+  await page.goto(`/front/ticket.form.php?id=${ticketId}`);
+  const panel = await openObserverPanel(page);
+  await expect(panel.locator(`[data-actor-entry][data-entry-id="${savedWatcherId}"]`)).toContainText('Email followup: No');
+  await expect(panel.locator(`[data-actor-entry][data-entry-id="${removedWatcherId}"]`)).toHaveCount(0);
+});
+
 test('shows the pending badge and submits pending observer changes with manual email values', async ({ page, request }) => {
   const seed = await seedTicket(request);
   const alternativeEmail = `observer-${Date.now()}@example.com`;

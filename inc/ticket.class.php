@@ -4190,21 +4190,35 @@ class Ticket extends CommonITILObject
         }
 
         if (empty($delegating) && NotificationTargetTicket::isAuthorMailingActivatedForHelpdesk()) {
+            $notification = $options['_users_id_requester_notif'];
+            $useNotification = (array)($notification['use_notification'] ?? []);
+            $alternativeEmails = (array)($notification['alternative_email'] ?? []);
+            $alternativeEmail = $alternativeEmails[0] ?? '';
+            $emails = UserEmail::getAllForUser($ID);
+
             $mainInputs[__('Inform me about the actions taken')] = [
-                'content' => (function () use ($options) {
-                    ob_start();
-                    if ($options["_users_id_requester"] == 0) {
-                        $options['_users_id_requester'] = Session::getLoginUserID();
-                    }
-                    $_POST['value'] = $options['_users_id_requester'];
-                    $_POST['field'] = '_users_id_requester_notif';
-                    $_POST['use_notification'] = $options['_users_id_requester_notif']['use_notification'];
-                    include(GLPI_ROOT . "/ajax/uemailUpdate.php");
-                    return ob_get_clean();
-                })(),
-                'col_lg' => 6,
-                'col_md' => 6,
+                'type' => 'select',
+                'name' => '_users_id_requester_notif[use_notification][]',
+                'values' => [1 => __('Yes'), 0 => __('No')],
+                'value' => $useNotification[0] ?? 0,
             ];
+
+            $emailInput = [
+                'type' => 'email',
+                'name' => '_users_id_requester_notif[alternative_email][]',
+                'value' => $alternativeEmail ?: $email,
+            ];
+            if (count($emails) > 1) {
+                $emailInput['type'] = 'select';
+                $emailInput['values'] = ['' => $email];
+                foreach ($emails as $address) {
+                    if ($address !== $email) {
+                        $emailInput['values'][$address] = $address;
+                    }
+                }
+                $emailInput['value'] = $alternativeEmail;
+            }
+            $mainInputs[_n('Email', 'Emails', 1)] = $emailInput;
         }
 
         if (!$tt->isHiddenField('locations_id')) {
@@ -4217,40 +4231,12 @@ class Ticket extends CommonITILObject
         }
 
         if (!$tt->isHiddenField('_users_id_observer') || $tt->isPredefinedField('_users_id_observer')) {
-            $mainInputs[_n('Watcher', 'Watchers', Session::getPluralNumber()) . $tt->getMandatoryMark('_users_id_observer')] = [
-                'content' => (function () use ($options, $tt) {
-                    ob_start();
-                    $options['_right'] = "all";
-
-                    if (!$tt->isHiddenField('_users_id_observer')) {
-                        if ($tt->isPredefinedField('_users_id_observer') && !is_array($options['_users_id_observer'])) {
-                            $options['_users_id_observer'] = [$options['_users_id_observer']];
-                            $options['_users_id_observer_notif']['use_notification'] = [$options['_users_id_observer_notif']['use_notification']];
-                            $options['_users_id_observer'][1] = 0;
-                            $options['_users_id_observer_notif']['use_notification'][1] = 1;
-                        }
-
-                        echo "<div>";
-                        if (isset($options['_users_id_observer'])) {
-                            $observers = $options['_users_id_observer'];
-                            foreach ($observers as $index_observer => $observer) {
-                                $actors_options = array_merge($options, ['_user_index' => $index_observer]);
-                                $actors_options['_tickettemplate'] = $tt;
-                                self::showFormHelpdeskObserver($actors_options);
-                            }
-                        }
-                        echo "</div>";
-                    } else {
-                        foreach ((array)($options['_users_id_observer'] ?? []) as $observer) {
-                            if ($observer) {
-                                echo "<input type='hidden' name='_users_id_observer[]' value='" . (int)$observer . "'>";
-                            }
-                        }
-                    }
-                    return ob_get_clean();
-                })(),
-                'col_lg' => 6,
-                'col_md' => 6,
+            ob_start();
+            $this->renderITILActorPanels(0, $this->getHelpdeskWatcherOptions($options, $tt), $tt, true);
+            $mainInputs[] = [
+                'content' => ob_get_clean(),
+                'col_lg' => 12,
+                'col_md' => 12,
             ];
         }
 
@@ -4327,131 +4313,33 @@ class Ticket extends CommonITILObject
         return true;
     }
 
-    /**
-         * Display a single observer selector
-         *
-         * @param array $options  Options for default values ($options of showActorAddFormOnCreate)
-         **/
-    public static function showFormHelpdeskObserver($options = [])
+    private function getHelpdeskWatcherOptions(array $options, TicketTemplate $tt): array
     {
-        global $CFG_GLPI;
+        $watchers = array_filter((array)$options['_users_id_observer'], static fn ($id) => is_numeric($id) && $id > 0);
+        $notifications = $options['_users_id_observer_notif']['use_notification'] ?? 0;
+        $options['_users_id_observer'] = [];
+        $options['_users_id_observer_notif'] = ['use_notification' => []];
 
-        //default values
-        $params = [
-           '_users_id_observer_notif' => [
-              'use_notification' => true
-           ],
-           '_users_id_observer'       => 0,
-           'entities_id'              => $_SESSION["glpiactive_entity"],
-           '_right'                   => "all",
-        ];
-
-        // override default value by function parameters
-        if (is_array($options) && count($options)) {
-            foreach ($options as $key => $val) {
-                $params[$key] = $val;
+        if ($watchers) {
+            $users = User::getSqlSearchResult(
+                false,
+                'all',
+                Session::getActiveEntity(),
+                conditions: ['glpi_users.id' => array_values($watchers)]
+            );
+            $allowed = array_merge(
+                array_column(iterator_to_array($users, false), 'id'),
+                (array)($tt->predefined['_users_id_observer'] ?? [])
+            );
+            foreach (array_intersect($watchers, $allowed) as $index => $userId) {
+                $options['_users_id_observer'][] = $userId;
+                $options['_users_id_observer_notif']['use_notification'][] = is_array($notifications)
+                    ? ($notifications[$index] ?? 0)
+                    : $notifications;
             }
         }
 
-        $user_index = $params['_user_index'] ?? 0;
-        $current_value = 0;
-        if (isset($params['_users_id_observer']) && is_array($params['_users_id_observer'])) {
-            $current_value = $params['_users_id_observer'][$user_index] ?? 0;
-        }
-
-        try {
-            global $DB;
-            $query = "SELECT u.id, u.name, u.realname, u.firstname 
-                      FROM glpi_users u 
-                      WHERE u.is_active = 1 
-                      AND u.is_deleted = 0 
-                      ORDER BY u.realname, u.firstname
-                      LIMIT 100";
-
-            $result = $DB->query($query);
-            $users = [];
-            $users[0] = "-- " . __('Select') . " --";
-
-            while ($row = $result->fetch_assoc()) {
-                $display_name = trim($row['realname'] . ' ' . $row['firstname']);
-                if (empty($display_name)) {
-                    $display_name = $row['name'];
-                }
-                $users[$row['id']] = $display_name . " (" . $row['name'] . ")";
-            }
-
-        } catch (Exception $e) {
-            $users = [0 => "-- " . __('Select') . " --"];
-        }
-
-        echo "<div class='observer-container' style='margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 4px; background: #f9f9f9;'>";
-
-        echo "<div style='margin-bottom: 10px;'>";
-        echo "<label for='_users_id_observer_$user_index'>" . __('Observer') . " " . ($user_index + 1) . ":</label><br>";
-        echo "<select name='_users_id_observer[$user_index]' id='_users_id_observer_$user_index' style='width: 250px; padding: 5px;'>";
-
-        foreach ($users as $id => $name) {
-            $selected = ($id == $current_value) ? 'selected' : '';
-            echo "<option value='$id' $selected>" . htmlspecialchars($name) . "</option>";
-        }
-        echo "</select>";
-        echo "</div>";
-
-        $use_notif = true;
-        if (isset($params['_users_id_observer_notif']['use_notification'])) {
-            if (is_array($params['_users_id_observer_notif']['use_notification'])) {
-                $use_notif = $params['_users_id_observer_notif']['use_notification'][$user_index] ?? true;
-            } else {
-                $use_notif = $params['_users_id_observer_notif']['use_notification'];
-            }
-        }
-
-        echo "<div>";
-        echo "<label>";
-        echo "<input type='checkbox' name='_users_id_observer_notif[use_notification][$user_index]' value='1'" . ($use_notif ? ' checked' : '') . ">";
-        echo " " . __('Email followup');
-        echo "</label>";
-        echo "</div>";
-
-        if ($user_index > 0) {
-            echo "<div style='margin-top: 10px;'>";
-            echo "<a href='#' onclick='$(this).closest(\".observer-container\").remove(); return false;' style='color: #dc3545; text-decoration: none;'>✕ " . __('Remove') . "</a>";
-            echo "</div>";
-        }
-
-        echo "</div>";
-
-        if ($user_index == 0) {
-            $rand_observer = mt_rand();
-
-            echo "<div id='addObserver$rand_observer' style='margin: 10px 0;'>";
-            echo "<a href='#' onclick='addNewObserver($rand_observer); return false;' style='color: #007bff; text-decoration: none;'>+ " . __('Add another observer') . "</a>";
-            echo "</div>";
-
-            echo "<script type='text/javascript'>";
-            echo "function addNewObserver(rand) {";
-            echo "  var newIndex = $('.observer-container').length;";
-            echo "  var newObserver = '<div class=\"observer-container\" style=\"margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 4px; background: #f9f9f9;\">';";
-            echo "  newObserver += '<div style=\"margin-bottom: 10px;\"><label>" . __('Observer') . " ' + (newIndex + 1) + ':</label><br>';";
-            echo "  newObserver += '<select name=\"_users_id_observer[' + newIndex + ']\" style=\"width: 250px; padding: 5px;\">';";
-
-            foreach ($users as $id => $name) {
-                $js_name = addslashes(htmlspecialchars($name));
-                echo "  newObserver += '<option value=\"$id\">$js_name</option>';";
-            }
-
-            echo "  newObserver += '</select></div>';";
-            echo "  newObserver += '<div><label><input type=\"checkbox\" name=\"_users_id_observer_notif[use_notification][' + newIndex + ']\" value=\"1\" checked> " . __('Email followup') . "</label></div>';";
-            echo "  newObserver += '<div style=\"margin-top: 10px;\"><a href=\"#\" onclick=\"$(this).closest(\\\".observer-container\\\").remove(); return false;\" style=\"color: #dc3545; text-decoration: none;\">✕ " . __('Remove') . "</a></div>';";
-            echo "  newObserver += '</div>';";
-            echo "  $('#addObserver' + rand).before(newObserver);";
-            echo "}";
-            echo "</script>";
-        }
-
-        if ($user_index == 0) {
-            echo "<div id='observer_container'></div>";
-        }
+        return $options;
     }
 
     public static function getDefaultValues($entity = 0)

@@ -525,10 +525,10 @@ export async function waitForTicketIdByName(
   throw new Error(`Unable to find ticket "${ticketName}" within ${timeoutMs}ms.`);
 }
 
-export async function login(page: Page): Promise<void> {
+export async function login(page: Page, username = 'itsm', password = 'itsm'): Promise<void> {
   await page.goto('/index.php');
-  await page.locator('#login_name').fill('itsm');
-  await page.locator('#login_password').fill('itsm');
+  await page.locator('#login_name').fill(username);
+  await page.locator('#login_password').fill(password);
   await page.locator('form[aria-label="Login Form"] input[type="submit"]').click();
   await page.waitForLoadState('networkidle');
 }
