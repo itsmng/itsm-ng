@@ -1711,57 +1711,121 @@ class Auth extends CommonGLPI {
     {
         global $CFG_GLPI;
         $source = $id ? OidcProvider::load($id, false) : [];
-        $base = $CFG_GLPI['root_doc'] . '/front/';
-        echo '<form method="post" action="auth.oidc.form.php"><input type="hidden" name="id" value="' . (int) ($source['id'] ?? 0) . '"><table class="tab_cadre_fixe table">';
-        $labels = ['name' => __('Name'), 'issuer' => __('Issuer URL'), 'client_id' => __('Client ID'),
-            'client_secret' => __('Client secret'), 'scope' => __('Scopes'),
-            'proxy' => __('Proxy'), 'cert' => __('Certificate path'), 'logout_redirect' => __('Logout return URL'),
-            'login_claim' => __('Username claim path'), 'email_claim' => __('Email claim path')];
-        foreach ($labels as $key => $label) {
-            $value = $key === 'client_secret' ? '' : ($source[$key] ?? ['scope' => 'openid profile email', 'login_claim' => '/preferred_username', 'email_claim' => '/email'][$key] ?? '');
-            echo '<tr><td><label for="oidc_' . $key . '">' . OidcProvider::escape($label) . '</label></td><td><input class="form-control" id="oidc_' . $key . '" name="' . $key
-                . '" type="' . (['client_secret' => 'password', 'issuer' => 'url'][$key] ?? 'text')
-                . '" value="' . OidcProvider::escape($value) . '" autocomplete="off"></td></tr>';
+        $discoveredIssuer = OidcProvider::pendingIssuer($source);
+        $source += ['scope' => 'openid profile email', 'login_claim' => '/preferred_username',
+            'email_claim' => '/email', 'link_method' => 'none', 'use_pkce' => 1];
+
+        $showInput = static function ($key, $label, $type = 'text', $attributes = '') use ($source) {
+            $value = $key === 'client_secret' ? '' : ($source[$key] ?? '');
+            echo '<div class="oidc-provider-field"><label for="oidc_' . $key . '">' . OidcProvider::escape($label) . '</label>';
+            echo '<input id="oidc_' . $key . '" name="' . $key . '" type="' . $type
+                . '" value="' . OidcProvider::escape($value) . '"' . $attributes . '></div>';
+        };
+        $showCheckbox = static function ($key, $label, $checked) {
+            echo '<label for="oidc_' . $key . '"><input type="checkbox" id="oidc_' . $key
+                . '" name="' . $key . '" value="1"' . ($checked ? ' checked' : '') . '> ' . OidcProvider::escape($label) . '</label>';
+        };
+        $showSelect = static function ($key, $label, array $choices, $default = '') use ($source) {
+            echo '<div class="oidc-provider-field"><label for="' . $key . '">' . OidcProvider::escape($label) . '</label>';
+            OidcProvider::select($key, $choices, $source[$key] ?? $default);
+            echo '</div>';
+        };
+
+        echo Html::scss('css/oidc', ['version' => ITSM_VERSION . '-' . filemtime(GLPI_ROOT . '/css/oidc.scss')]);
+        echo '<div class="tab_cadre_fixe">';
+        echo '<form id="oidc-provider-form" class="oidc-provider-form" method="post" action="auth.oidc.form.php">';
+        echo '<input type="hidden" name="id" value="' . (int) $id . '">';
+
+        echo '<section class="oidc-provider-section" aria-labelledby="oidc-connection">'
+            . '<h2 class="header" id="oidc-connection">' . __('Connection') . '</h2><div class="oidc-provider-grid">'
+            . '<div class="oidc-provider-wide">';
+        $showCheckbox('is_active', __('Active'), !empty($source['is_active']));
+        echo '</div>';
+        $showInput('name', __('Name'));
+        $showInput('issuer', __('Issuer URL'), 'url');
+        if ($discoveredIssuer !== null) {
+            echo '<div class="oidc-provider-issuer-check"><span>' . __('Discovered issuer URL') . '</span> <code>'
+                . OidcProvider::escape($discoveredIssuer) . '</code>'
+                . '<button class="secondary" name="apply_discovered_issuer" value="1" formnovalidate>'
+                . __('Use discovered issuer') . '</button></div>';
         }
-        echo '<tr><td><label for="dropdown_required_pluginoidc">' . __('Required plugin') . '</label></td><td>';
-        Dropdown::showFromArray('required_plugin', OidcProvider::pluginChoices($source['required_plugin'] ?? ''),
-            ['value' => $source['required_plugin'] ?? '', 'rand' => 'oidc', 'width' => '100%']);
-        echo '</td></tr>';
-        echo '<tr><td><label for="oidc_button_label">' . __('Login button text') . '</label></td><td><input class="form-control" id="oidc_button_label" name="button_label" maxlength="255" value="'
-            . OidcProvider::escape($source['button_label'] ?? '') . '" placeholder="' . OidcProvider::escape($source['name'] ?? __('OpenID Connect')) . '"></td></tr>';
-        echo '<tr><td><label for="oidc_button_icon">' . __('Login button icon') . '</label></td><td>';
-        OidcProvider::select('button_icon', OidcProvider::buttonIcons(), $source['button_icon'] ?? '', 'oidc_button_icon');
-        echo '</td></tr><tr><td><label for="oidc_button_color">' . __('Login button color') . '</label></td><td><label><input type="checkbox" name="use_button_color" value="1"'
-            . (!empty($source['button_color']) ? ' checked' : '') . '> ' . __('Use a custom color') . '</label> '
-            . '<input type="color" id="oidc_button_color" name="button_color" value="' . OidcProvider::escape(($source['button_color'] ?? '') ?: '#007bff') . '"></td></tr>';
-        foreach (['login_claim_source' => __('Username claim payload'), 'email_claim_source' => __('Email claim payload')] as $key => $label) {
-            echo '<tr><td><label for="' . $key . '">' . OidcProvider::escape($label) . '</label></td><td>';
-            OidcProvider::select($key, ['userinfo' => 'UserInfo', 'id_token' => 'ID token'], $source[$key] ?? 'userinfo');
-            echo '</td></tr>';
-        }
-        foreach (['is_active' => __('Active'), 'allow_provisioning' => __('Allow user creation'), 'use_pkce' => __('Use PKCE (S256)')] as $key => $label) {
-            echo '<tr><td><label for="oidc_' . $key . '">' . OidcProvider::escape($label) . '</label></td><td><input type="checkbox" id="oidc_' . $key . '" name="' . $key . '" value="1"' . (!empty($source[$key] ?? ($key === 'use_pkce' ? 1 : 0)) ? ' checked' : '') . '></td></tr>';
-        }
-        echo '<tr><td><label for="link_method">' . __('Initial account linking') . '</label></td><td>';
+        $showInput('client_id', __('Client ID'));
+        $showInput('client_secret', __('Client secret'), 'password', ' autocomplete="new-password"');
+        $showInput('scope', __('Scopes'));
+        $showCheckbox('use_pkce', __('Use PKCE (S256)'), !empty($source['use_pkce']));
+        echo '</div></section>';
+
+        echo '<section class="oidc-provider-section" aria-labelledby="oidc-account-linking">'
+            . '<h2 class="header" id="oidc-account-linking">' . __('Account linking') . '</h2><div class="oidc-provider-grid">';
         $methods = ['none' => __('Disabled'), 'username' => __('Username'), 'email' => __('Email'), 'plugin' => __('Plugin')];
         if (!empty($source['is_legacy'])) {
             $methods['legacy'] = __('Migrated legacy policy');
         }
-        OidcProvider::select('link_method', $methods, $source['link_method'] ?? 'none');
-        echo '</td></tr><tr id="oidc-email-verification-policy"' . (($source['link_method'] ?? 'none') === 'email' ? '' : ' hidden') . '>';
-        echo '<td><label for="oidc_allow_missing_email_verified">' . __('Allow email linking without a verification claim') . '</label></td>';
-        echo '<td><input type="checkbox" id="oidc_allow_missing_email_verified" name="allow_missing_email_verified" value="1"'
-            . (!empty($source['allow_missing_email_verified']) ? ' checked' : '') . '></td></tr>';
-        echo '</table><button class="vsubmit" name="save" value="1">' . __('Save') . '</button>';
-        if (!empty($source['id'])) {
-            echo ' <a class="secondary" href="' . OidcProvider::escape($base . 'auth.oidc_profile.php?id=' . $source['id']) . '">' . __('Mapping') . '</a>';
+        $showSelect('link_method', __('Initial account linking'), $methods);
+        $showCheckbox('allow_provisioning', __('Allow user creation'), !empty($source['allow_provisioning']));
+        $payloads = ['userinfo' => 'UserInfo', 'id_token' => __('ID token')];
+        $showInput('login_claim', __('Username claim path'));
+        $showSelect('login_claim_source', __('Username claim payload'), $payloads, 'userinfo');
+        $showInput('email_claim', __('Email claim path'));
+        $showSelect('email_claim_source', __('Email claim payload'), $payloads, 'userinfo');
+        echo '<div id="oidc-email-verification-policy" class="oidc-provider-wide"'
+            . ($source['link_method'] === 'email' ? '' : ' hidden') . '>';
+        $showCheckbox('allow_missing_email_verified', __('Allow email linking without a verification claim'), !empty($source['allow_missing_email_verified']));
+        echo '</div></div></section>';
+
+        echo '<section class="oidc-provider-section" aria-labelledby="oidc-login-button">'
+            . '<h2 class="header" id="oidc-login-button">' . __('Login button') . '</h2><div class="oidc-provider-grid">';
+        $showInput('button_label', __('Login button text'), 'text',
+            ' maxlength="255" placeholder="' . OidcProvider::escape($source['name'] ?? __('OpenID Connect')) . '"');
+        echo '<div class="oidc-provider-field"><label for="oidc-button-icon">' . __('Login button icon') . '</label>';
+        OidcProvider::select('button_icon', OidcProvider::buttonIcons(),
+            OidcProvider::buttonIconClass($source['button_icon'] ?? ''), 'oidc-button-icon');
+        echo '</div>';
+        echo '<div class="oidc-provider-field"><label for="oidc_button_color">' . __('Login button color') . '</label>'
+            . '<div class="oidc-provider-color">';
+        $showCheckbox('use_button_color', __('Use a custom color'), !empty($source['button_color']));
+        echo '<input type="color" id="oidc_button_color" name="button_color" value="'
+            . OidcProvider::escape(($source['button_color'] ?? '') ?: '#007bff') . '"></div></div>';
+        echo '</div></section>';
+
+        echo '<section class="oidc-provider-section" aria-labelledby="oidc-advanced">'
+            . '<h2 class="header" id="oidc-advanced">' . __('Advanced settings') . '</h2><div class="oidc-provider-grid">';
+        $showInput('proxy', __('Proxy'));
+        $showInput('cert', __('Certificate path'));
+        $showInput('logout_redirect', __('Logout return URL'));
+        echo '<div class="oidc-provider-field"><label for="dropdown_required_pluginoidc">' . __('Required plugin') . '</label>';
+        Dropdown::showFromArray('required_plugin', OidcProvider::pluginChoices($source['required_plugin'] ?? ''),
+            ['value' => $source['required_plugin'] ?? '', 'rand' => 'oidc', 'width' => '100%']);
+        echo '</div>';
+        echo '</div></section>';
+
+        echo '<div class="oidc-provider-actions">';
+        if ($id) {
+            echo '<button class="secondary" name="check_issuer" value="1" formnovalidate>' . __('Check saved issuer') . '</button>';
+            echo '<a class="secondary" href="' . OidcProvider::escape($CFG_GLPI['root_doc'] . '/front/auth.oidc_profile.php?id=' . (int) $id)
+                . '">' . __('Mapping') . '</a>';
         }
+        echo '<button class="vsubmit" name="save" value="1">' . __('Save') . '</button></div>';
         Html::closeForm();
+        echo '</div>';
         echo <<<'HTML'
 <script>
     $(function() {
-        $('#link_method').on('change', function() {
+        $('#oidc-provider-form #link_method').on('change', function() {
             $('#oidc-email-verification-policy').prop('hidden', this.value !== 'email');
+        });
+
+        const formatIcon = function(option) {
+            if (!option.id) {
+                return option.text;
+            }
+            return $('<span>').append($('<i>', {class: option.id, 'aria-hidden': 'true'}))
+                .append(document.createTextNode(' ' + option.text));
+        };
+        $('#oidc-button-icon').select2({
+            width: '100%',
+            templateResult: formatIcon,
+            templateSelection: formatIcon
         });
     });
 </script>

@@ -65,23 +65,33 @@ class OidcIdentity extends CommonDBTM
             throw new RuntimeException('This OIDC identity is already associated with another account.');
         }
         $userId = (int) $userId;
-        if ($existing === null) {
-            $statement = $DB->prepare('INSERT INTO glpi_oidcidentities (oidcproviders_id, users_id, issuer, subject, identity_key) VALUES (?, ?, ?, ?, ?)');
-            if (!$statement) {
-                throw new RuntimeException('Unable to prepare the OIDC identity association.');
-            }
-            $providerId = (int) $provider['id'];
-            $key = self::key($identity['iss'], $identity['sub']);
-            try {
-                $statement->bind_param('iisss', $providerId, $userId, $identity['iss'], $identity['sub'], $key);
-                if (!$statement->execute()) {
-                    throw new RuntimeException('Unable to associate OIDC identity.');
-                }
-            } finally {
-                $statement->close();
-            }
+        if ($existing !== null) {
+            return;
         }
-        $DB->delete('glpi_oidcidentities', ['oidcproviders_id' => $provider['id'], 'users_id' => $userId, 'identity_key' => null]);
+        $providerId = (int) $provider['id'];
+        $key = self::key($identity['iss'], $identity['sub']);
+        $pending = $DB->request(['FROM' => 'glpi_oidcidentities', 'WHERE' => [
+            'oidcproviders_id' => $providerId, 'users_id' => $userId,
+        ]])->next();
+        if ($pending && $pending['identity_key'] !== null) {
+            throw new RuntimeException('This account already has an identity for this OIDC source.');
+        }
+
+        // Promote the migrated placeholder in place. The unique keys guard both directions of a concurrent link.
+        $statement = $DB->prepare($pending
+            ? 'UPDATE glpi_oidcidentities SET issuer = ?, subject = ?, identity_key = ? WHERE oidcproviders_id = ? AND users_id = ? AND identity_key IS NULL'
+            : 'INSERT INTO glpi_oidcidentities (issuer, subject, identity_key, oidcproviders_id, users_id) VALUES (?, ?, ?, ?, ?)');
+        if (!$statement) {
+            throw new RuntimeException('Unable to prepare the OIDC identity association.');
+        }
+        try {
+            $statement->bind_param('sssii', $identity['iss'], $identity['sub'], $key, $providerId, $userId);
+            if (!$statement->execute() || $statement->affected_rows !== 1) {
+                throw new RuntimeException('Unable to associate OIDC identity.');
+            }
+        } finally {
+            $statement->close();
+        }
     }
 
     public static function resolve(array $provider, array $identity, array $claims)
@@ -154,13 +164,85 @@ class OidcIdentity extends CommonDBTM
         }
         $allowMissingVerification = (int) ($provider['allow_missing_email_verified'] ?? 0) === 1;
         if (
-            ($payload['email_verified'] ?? null) !== true
-            && (!$allowMissingVerification || array_key_exists('email_verified', $payload))
+            array_key_exists('email_verified', $payload)
+                ? $payload['email_verified'] !== true || ($payload['email'] ?? null) !== $email
+                : !$allowMissingVerification
         ) {
             throw new RuntimeException('Initial email linking requires a verified email claim.');
         }
-        $rows = $DB->request(['SELECT' => ['users_id'], 'DISTINCT' => true, 'FROM' => 'glpi_useremails', 'WHERE' => ['email' => Oidc::literal($email)]]);
-        return array_values(array_unique(array_map('intval', array_column(iterator_to_array($rows), 'users_id'))));
+
+        $candidates = $DB->request([
+            'FROM' => 'glpi_users',
+            'WHERE' => [
+                'authtype' => Auth::LDAP,
+                'id' => new QuerySubQuery([
+                    'SELECT' => 'users_id',
+                    'FROM' => 'glpi_useremails',
+                    'WHERE' => ['email' => Oidc::literal($email)],
+                ]),
+            ],
+        ]);
+        $ids = [];
+        foreach ($candidates as $user) {
+            if (self::canAutomaticallyLink($user) && self::hasDirectoryEmail($user, $email)) {
+                $ids[] = (int) $user['id'];
+            }
+        }
+        return $ids;
+    }
+
+    private static function hasDirectoryEmail(array $user, $email)
+    {
+        $directory = new AuthLDAP();
+        if (empty($user['user_dn']) || !$directory->getFromDB($user['auths_id']) || empty($directory->fields['is_active'])) {
+            return false;
+        }
+        $attributes = array_intersect_key(AuthLDAP::getSyncFields($directory->fields), array_flip(['email1', 'email2', 'email3', 'email4']));
+        $attributes = array_values(array_unique(array_filter($attributes)));
+        if (!$attributes || !($connection = AuthLDAP::tryToConnectToServer($directory->fields, '', ''))) {
+            throw new RuntimeException('Unable to verify the OIDC email against the LDAP directory.');
+        }
+        try {
+            $result = @ldap_read($connection, $user['user_dn'], '(objectClass=*)', $attributes);
+            if ($result === false) {
+                throw new RuntimeException('Unable to verify the OIDC email against the LDAP directory.');
+            }
+            $entries = AuthLDAP::get_entries_clean($connection, $result);
+            foreach ($attributes as $attribute) {
+                foreach ($entries[0][strtolower($attribute)] ?? [] as $address) {
+                    if (is_string($address) && strcasecmp($address, $email) === 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } finally {
+            ldap_unbind($connection);
+        }
+    }
+
+    private static function canAutomaticallyLink(array $user)
+    {
+        global $DB;
+        if ((int) $user['authtype'] === Auth::DB_GLPI) {
+            return false;
+        }
+        $profiles = array_column(Profile_User::getForUser($user['id']), 'profiles_id');
+        if (!$profiles) {
+            return true;
+        }
+
+        return !count($DB->request([
+            'FROM' => 'glpi_profilerights',
+            'WHERE' => [
+                'profiles_id' => $profiles,
+                'OR' => [
+                    ['name' => 'config', 'rights' => ['&', UPDATE]],
+                    ['name' => 'profile', 'rights' => ['&', CREATE | UPDATE]],
+                    ['name' => 'user', 'rights' => ['&', CREATE | UPDATE | User::UPDATEAUTHENT]],
+                ],
+            ],
+        ]));
     }
 
     private static function matchUsername(array $provider, array $claims)
@@ -170,7 +252,7 @@ class OidcIdentity extends CommonDBTM
         $rows = $DB->request(['FROM' => 'glpi_users', 'WHERE' => ['name' => Oidc::literal($username)]]);
         $ids = [];
         foreach ($rows as $row) {
-            if (!self::canLinkLegacyUser($provider, $row)) {
+            if ($row['name'] !== $username || !self::canAutomaticallyLink($row) || !self::canLinkLegacyUser($provider, $row)) {
                 continue;
             }
             $ids[] = (int) $row['id'];

@@ -122,3 +122,58 @@
       }
    }
 }
+
+#page .oidc-provider-form {
+   .oidc-provider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+      align-items: center;
+      padding: 12px;
+   }
+
+   .oidc-provider-field {
+      min-width: 0;
+
+      > label {
+         display: block;
+         margin-bottom: 4px;
+      }
+
+      > input, > select {
+         box-sizing: border-box;
+         width: 100%;
+      }
+
+      .select2-container, .select2-selection {
+         max-width: 100%;
+      }
+   }
+
+   .oidc-provider-color, .oidc-provider-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+   }
+
+   .oidc-provider-issuer-check, .oidc-provider-wide {
+      grid-column: 1 / -1;
+   }
+
+   .oidc-provider-issuer-check {
+      code { overflow-wrap: anywhere; }
+      button { margin-left: 8px; }
+   }
+
+   .oidc-provider-actions {
+      justify-content: flex-end;
+      padding: 12px;
+   }
+
+   @media (max-width: 650px) {
+      .oidc-provider-grid {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+}

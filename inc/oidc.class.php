@@ -286,11 +286,11 @@ class Oidc extends CommonDBTM
             throw new RuntimeException('Unable to load the OIDC user.');
         }
         self::checkUser($user);
+        OidcIdentity::bind($provider, $identity, $user->getID());
         $values = $values ?? OidcMapping::values($provider['id'], $claims, $user->fields, false);
         OidcMapping::apply($provider['id'], $user, $values);
         self::applyRules($user, $provider['id']);
         self::checkUser($user);
-        OidcIdentity::bind($provider, $identity, $user->getID());
         return $user;
     }
 

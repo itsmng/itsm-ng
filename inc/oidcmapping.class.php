@@ -68,7 +68,7 @@ class OidcMapping extends CommonDBTM
     public static function validatePath($path)
     {
         if (!is_string($path) || $path === '' || strlen($path) > 255 || ($path[0] === '/' && preg_match('/~(?![01])/', $path))) {
-            throw new InvalidArgumentException('Use a claim name or a JSON Pointer such as /address/locality.');
+            throw new InvalidArgumentException(__('Use a claim name or a JSON Pointer such as /address/locality.'));
         }
     }
 
@@ -112,7 +112,7 @@ class OidcMapping extends CommonDBTM
     {
         foreach (['claim_path', 'target', 'claim_source', 'sync_mode', 'missing_policy', 'transform', 'lookup_mode'] as $field) {
             if (isset($input[$field]) && !is_string($input[$field])) {
-                throw new InvalidArgumentException('OIDC mapping values must be strings.');
+                throw new InvalidArgumentException(__('OIDC mapping values must be strings.'));
             }
         }
         $row = $input + $this->fields;
@@ -120,7 +120,7 @@ class OidcMapping extends CommonDBTM
         self::validatePath(stripslashes($row['claim_path'] ?? ''));
         $targets = self::targets();
         if (!isset($targets[$row['target'] ?? ''])) {
-            throw new InvalidArgumentException('Invalid OIDC mapping target.');
+            throw new InvalidArgumentException(__('Invalid OIDC mapping target.'));
         }
         $options = [
             'claim_source' => ['userinfo', 'id_token'],
@@ -131,14 +131,17 @@ class OidcMapping extends CommonDBTM
         ];
         foreach ($options as $field => $choices) {
             if (!in_array($row[$field] ?? $choices[0], $choices, true)) {
-                throw new InvalidArgumentException('Invalid OIDC mapping option: ' . $field);
+                throw new InvalidArgumentException(sprintf(__('Invalid OIDC mapping option: %s'), $field));
             }
         }
         if (($row['target'] === 'email' || $row['target'] === 'name') && ($row['missing_policy'] ?? '') === 'clear') {
-            throw new InvalidArgumentException('Email and username mappings cannot clear existing values.');
+            throw new InvalidArgumentException(__('Email and username mappings cannot clear existing values.'));
         }
         if (($row['lookup_mode'] ?? '') === 'create' && $row['target'] !== 'groups') {
-            throw new InvalidArgumentException('Automatic creation is only supported for groups.');
+            throw new InvalidArgumentException(__('Automatic creation is only supported for groups.'));
+        }
+        if (array_key_exists('clear_empty_groups', $input) || $row['target'] !== 'groups') {
+            $input['clear_empty_groups'] = $row['target'] === 'groups' && in_array($row['clear_empty_groups'] ?? 0, [1, '1'], true) ? 1 : 0;
         }
         return $input;
     }
@@ -155,7 +158,14 @@ class OidcMapping extends CommonDBTM
             if (!isset($targets[$row['target']])) {
                 throw new RuntimeException('An OIDC mapping target is unavailable.');
             }
+            $target = $targets[$row['target']];
             $value = self::claim($claims[$row['claim_source']] ?? [], $row['claim_path'], $found);
+            if ($found && $target['type'] === 'groups' && $value === []) {
+                if (!empty($row['clear_empty_groups'])) {
+                    $result[$row['target']] = [];
+                }
+                continue;
+            }
             if (!$found || $value === null || $value === '' || $value === []) {
                 if ($row['missing_policy'] === 'required') {
                     throw new RuntimeException('A required OIDC claim is missing.');
@@ -163,9 +173,9 @@ class OidcMapping extends CommonDBTM
                 if ($row['missing_policy'] === 'preserve') {
                     continue;
                 }
-                $value = self::emptyValue($targets[$row['target']]['type']);
+                $result[$row['target']] = self::emptyValue($target['type']);
+                continue;
             }
-            $target = $targets[$row['target']];
             $value = self::transform($value, $row['transform']);
             if (self::isLegacyPictureUrl($providerId, $target, $value)) {
                 continue;
@@ -446,16 +456,17 @@ class OidcMapping extends CommonDBTM
                 $mapping = new self();
                 $id = (int) ($_POST['mapping_id'] ?? 0);
                 if ($id && (!$mapping->getFromDB($id) || (int) $mapping->fields['oidcproviders_id'] !== (int) $providerId)) {
-                    throw new RuntimeException('Invalid OIDC mapping source.');
+                    throw new RuntimeException(__('Invalid OIDC mapping source.'));
                 }
                 if (isset($_POST['delete'])) {
                     $mapping->delete(['id' => $id], true);
                 } else {
                     $input = array_intersect_key($_POST, array_flip(['claim_source', 'claim_path', 'target', 'sync_mode', 'missing_policy', 'transform', 'lookup_mode']));
                     $input['oidcproviders_id'] = $providerId;
+                    $input['clear_empty_groups'] = $_POST['clear_empty_groups'] ?? 0;
                     $saved = $id ? $mapping->update(['id' => $id] + $input) : $mapping->add($input);
                     if (!$saved) {
-                        throw new RuntimeException('Unable to save OIDC mapping.');
+                        throw new RuntimeException(__('Unable to save OIDC mapping.'));
                     }
                 }
                 Html::redirect('auth.oidc_profile.php?id=' . (int) $providerId);
@@ -475,7 +486,7 @@ class OidcMapping extends CommonDBTM
             }
         }
         if ($selectedId && !$selected['id']) {
-            throw new RuntimeException('Invalid OIDC mapping source.');
+            throw new RuntimeException(__('Invalid OIDC mapping source.'));
         }
         echo Html::scss('css/oidc', ['version' => ITSM_VERSION . '-' . filemtime(GLPI_ROOT . '/css/oidc.scss')]);
         echo '<div class="oidc-mappings"><div class="oidc-mappings-header"><h2>' . OidcProvider::escape($source['name']) . '</h2>';
@@ -483,7 +494,7 @@ class OidcMapping extends CommonDBTM
         $targets = array_map(function ($target) {
             return $target['label'];
         }, self::targets());
-        $columns = ['claim_source' => [__('Payload'), ['userinfo' => 'UserInfo', 'id_token' => 'ID token']],
+        $columns = ['claim_source' => [__('Payload'), ['userinfo' => 'UserInfo', 'id_token' => __('ID token')]],
             'claim_path' => [__('Claim path'), null], 'target' => [__('User field'), $targets],
             'sync_mode' => [__('Apply on'), ['always' => __('Every login'), 'create' => __('Creation'), 'update' => __('Update')]],
             'missing_policy' => [__('Missing value'), ['preserve' => __('Preserve'), 'clear' => __('Clear'), 'required' => __('Reject login')]],
@@ -524,6 +535,9 @@ class OidcMapping extends CommonDBTM
         $showFields(['claim_source', 'claim_path', 'target'], $selected);
         echo '</div><div class="oidc-mapping-options"><div class="oidc-mapping-fields">';
         $showFields(['sync_mode', 'missing_policy', 'transform', 'lookup_mode'], $selected);
+        echo '<div class="oidc-mapping-field" id="oidc-clear-empty-groups-field"><label for="oidc-clear-empty-groups">'
+            . __('Clear OIDC-managed groups when the list is empty') . '</label><input type="checkbox" name="clear_empty_groups"'
+            . ' id="oidc-clear-empty-groups" value="1"' . (!empty($selected['clear_empty_groups']) ? ' checked' : '') . '></div>';
         echo '</div></div></td></tr><tr><td><div class="oidc-mapping-actions">';
         if ($selected['id']) {
             echo '<a class="secondary" href="' . OidcProvider::escape($action) . '">' . __('Cancel') . '</a>';
@@ -533,5 +547,18 @@ class OidcMapping extends CommonDBTM
         echo '</div></td></tr></table>';
         Html::closeForm();
         echo '</div>';
+        echo <<<'HTML'
+<script>
+    $(function() {
+        const target = $('#oidc-mapping-form select[name="target"]');
+        const clearGroups = $('#oidc-clear-empty-groups-field');
+        const updateVisibility = function() {
+            clearGroups.prop('hidden', target.val() !== 'groups');
+        };
+        target.on('change', updateVisibility);
+        updateVisibility();
+    });
+</script>
+HTML;
     }
 }

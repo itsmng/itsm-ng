@@ -184,7 +184,7 @@ if (!file_exists(GLPI_CONFIG_DIR . "/config_db.php")) {
       $button = $source['button'];
       echo '<p class="login_input"><a class="vsubmit oidc-login" href="' . OidcProvider::escape($source['login_url']) . '" style="' . OidcProvider::escape($button['style']) . '">';
       if ($button['icon'] !== '') {
-         echo '<i class="fa ' . OidcProvider::escape($button['icon']) . '" aria-hidden="true" style="margin-right: .5em; color: inherit !important;"></i>';
+         echo '<i class="' . OidcProvider::escape($button['icon']) . '" aria-hidden="true" style="margin-right: .5em; color: inherit !important;"></i>';
       }
       echo OidcProvider::escape($button['label']) . '</a></p>';
    }
