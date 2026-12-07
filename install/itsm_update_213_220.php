@@ -318,8 +318,5 @@ function update213to220(): bool
 
     $migration->executeMigration();
 
-    require_once __DIR__ . '/oidc-migration.php';
-    migrateOidcProviders(true);
-
     return true;
 }

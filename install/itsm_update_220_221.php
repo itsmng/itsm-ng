@@ -31,16 +31,94 @@
  * ---------------------------------------------------------------------
  */
 
-/** Convert singleton OIDC settings into provider records. */
-function migrateOidcProviders($encryptedLegacySecrets)
+/** Upgrade the OIDC schema and convert legacy sources. */
+function update220to221(): bool
 {
-    global $DB;
+    global $DB, $migration;
+
+    $migration->displayTitle(sprintf(__('Update to %s'), '2.2.1'));
+    $migration->setVersion('2.2.1');
     $DB->disableTableCaching();
-    foreach (preg_split('/;\s*(?:\n|$)/', trim(file_get_contents(__DIR__ . '/oidc-schema.sql'))) as $statement) {
-        if (trim($statement) !== '') {
-            $DB->queryOrDie($statement, 'Unable to create the OIDC schema');
-        }
-    }
+    $DB->queryOrDie(
+        <<<'SQL'
+CREATE TABLE IF NOT EXISTS `glpi_oidcproviders` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `button_label` varchar(255) NOT NULL DEFAULT '',
+  `button_color` varchar(7) NOT NULL DEFAULT '',
+  `button_icon` varchar(64) NOT NULL DEFAULT '',
+  `issuer` varchar(1024) COLLATE utf8_bin NOT NULL,
+  `client_id` varchar(255) NOT NULL,
+  `client_secret` text,
+  `is_active` tinyint(1) NOT NULL DEFAULT 0,
+  `scope` text,
+  `proxy` varchar(255) DEFAULT NULL,
+  `cert` varchar(255) DEFAULT NULL,
+  `logout_redirect` varchar(1024) DEFAULT NULL,
+  `link_method` varchar(32) NOT NULL DEFAULT 'none',
+  `login_claim` varchar(255) NOT NULL DEFAULT '/preferred_username',
+  `login_claim_source` varchar(16) NOT NULL DEFAULT 'userinfo',
+  `email_claim` varchar(255) NOT NULL DEFAULT '/email',
+  `email_claim_source` varchar(16) NOT NULL DEFAULT 'userinfo',
+  `allow_missing_email_verified` tinyint(1) NOT NULL DEFAULT 0,
+  `allow_provisioning` tinyint(1) NOT NULL DEFAULT 0,
+  `use_pkce` tinyint(1) NOT NULL DEFAULT 1,
+  `required_plugin` varchar(100) NOT NULL DEFAULT '',
+  `is_legacy` tinyint(1) NOT NULL DEFAULT 0,
+  `legacy_link_users` tinyint(1) NOT NULL DEFAULT 0,
+  `legacy_login_fallback` varchar(16) NOT NULL DEFAULT 'sub',
+  `date_mod` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci
+SQL, 'Unable to create the OIDC schema'
+    );
+    $DB->queryOrDie(
+        <<<'SQL'
+CREATE TABLE IF NOT EXISTS `glpi_oidcmappings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `oidcproviders_id` int(11) NOT NULL,
+  `claim_source` varchar(16) NOT NULL DEFAULT 'userinfo',
+  `claim_path` varchar(255) NOT NULL,
+  `target` varchar(100) NOT NULL,
+  `sync_mode` varchar(16) NOT NULL DEFAULT 'always',
+  `missing_policy` varchar(16) NOT NULL DEFAULT 'preserve',
+  `clear_empty_groups` tinyint(1) NOT NULL DEFAULT 0,
+  `transform` varchar(16) NOT NULL DEFAULT 'none',
+  `lookup_mode` varchar(16) NOT NULL DEFAULT 'id',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `provider_target` (`oidcproviders_id`,`target`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci
+SQL, 'Unable to create the OIDC schema'
+    );
+    $DB->queryOrDie(
+        <<<'SQL'
+CREATE TABLE IF NOT EXISTS `glpi_oidcidentities` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `oidcproviders_id` int(11) NOT NULL,
+  `users_id` int(11) NOT NULL,
+  `issuer` varchar(1024) COLLATE utf8_bin DEFAULT NULL,
+  `subject` varchar(255) COLLATE utf8_bin DEFAULT NULL,
+  `identity_key` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `last_login` timestamp NULL DEFAULT NULL,
+  `needs_sync` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `provider_identity` (`oidcproviders_id`,`identity_key`),
+  UNIQUE KEY `provider_user` (`oidcproviders_id`,`users_id`),
+  KEY `users_id` (`users_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci
+SQL, 'Unable to create the OIDC schema'
+    );
+    $DB->queryOrDie(
+        <<<'SQL'
+CREATE TABLE IF NOT EXISTS `glpi_oidcgroupusers` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `oidcproviders_id` int(11) NOT NULL,
+  `groups_users_id` int(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `provider_membership` (`oidcproviders_id`,`groups_users_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci
+SQL, 'Unable to create the OIDC schema'
+    );
     foreach (['button_label' => 255, 'button_color' => 7, 'button_icon' => 64] as $field => $length) {
         if (!$DB->fieldExists('glpi_oidcproviders', $field, false)) {
             $DB->queryOrDie("ALTER TABLE glpi_oidcproviders ADD `$field` varchar($length) NOT NULL DEFAULT ''", 'Unable to add OIDC button settings');
@@ -71,25 +149,24 @@ function migrateOidcProviders($encryptedLegacySecrets)
             'Unable to add the OIDC identity constraint. Check for accounts with multiple links to the same source.'
         );
     }
-    $state = Config::getConfigurationValues('core', ['oidc_migration_completed', 'itsmversion']);
-    if (empty($state['oidc_migration_completed']) && $DB->tableExists('glpi_oidc_config')) {
-        $configs = iterator_to_array($DB->request('glpi_oidc_config'));
-        $mappings = $DB->tableExists('glpi_oidc_mapping') ? iterator_to_array($DB->request('glpi_oidc_mapping')) : [];
-        if (count($configs) > 1 || count($mappings) > 1) {
+    if ($DB->tableExists('glpi_oidc_config')) {
+        $legacy = $DB->request('glpi_oidc_config');
+        $mappings = $DB->tableExists('glpi_oidc_mapping') ? $DB->request('glpi_oidc_mapping') : [];
+        if (count($legacy) > 1 || count($mappings) > 1) {
             throw new RuntimeException('Multiple legacy OIDC configurations require explicit reconciliation before migration.');
         }
-        $DB->beginTransaction();
-        try {
-            if ($configs) {
-                $legacy = reset($configs);
-                $mapping = $mappings ? reset($mappings) : [];
-                migrateLegacyOidcSource($legacy, $mapping, $state, $encryptedLegacySecrets);
+        // A committed legacy source also covers a retry after cleanup was interrupted.
+        $copied = $DB->request(['FROM' => 'glpi_oidcproviders', 'WHERE' => ['is_legacy' => 1]])->next();
+        $source = $legacy->next();
+        if ($source && !$copied) {
+            $DB->beginTransaction();
+            try {
+                migrateLegacyOidcSource($source, $mappings ? ($mappings->next() ?: []) : []);
+                $DB->commit();
+            } catch (Throwable $e) {
+                $DB->rollback();
+                throw $e;
             }
-            Config::setConfigurationValues('core', ['oidc_migration_completed' => 1]);
-            $DB->commit();
-        } catch (Throwable $e) {
-            $DB->rollback();
-            throw $e;
         }
     }
     // Commit copied settings before dropping legacy tables so interrupted cleanup can be retried.
@@ -103,23 +180,19 @@ function migrateOidcProviders($encryptedLegacySecrets)
         $DB->queryOrDie('DROP TABLE `glpi_oidc_mapping`', 'Unable to remove legacy OIDC mappings');
     }
     createOidcLegacyMappingView();
+    Config::deleteConfigurationValues('core', ['oidc_schema_ready', 'oidc_migration_completed']);
+    return true;
 }
 
 /** Copy singleton settings within the migration transaction. */
-function migrateLegacyOidcSource(array $legacy, array $mapping, array $state, $encryptedLegacySecrets)
+function migrateLegacyOidcSource(array $legacy, array $mapping)
 {
     global $DB;
-    $existing = $DB->request(['FROM' => 'glpi_oidcproviders', 'WHERE' => ['is_legacy' => 1]])->next();
-    if ($existing) {
-        throw new RuntimeException('An unfinished OIDC migration conflicts with an existing legacy source.');
-    }
     $secret = $legacy['ClientSecret'] ?? '';
-    if (!$encryptedLegacySecrets && $secret !== '') {
-        $secret = Toolbox::sodiumEncrypt($secret);
-    }
     $pointer = function ($key) {
         return '/' . str_replace(['~', '/'], ['~0', '~1'], $key);
     };
+    $state = Config::getConfigurationValues('core', ['itsmversion']);
     $fallback = version_compare($state['itsmversion'] ?? '1.0.0', '2.0.0', '>=') ? 'name' : 'sub';
     $loginClaim = empty($mapping['name']) ? '/' . $fallback : $pointer($mapping['name']);
     $DB->insertOrDie('glpi_oidcproviders', array_map(function ($value) {
