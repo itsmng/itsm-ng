@@ -5,8 +5,12 @@
         </button>
         <div class="menu-list flex-grow-1">
             <ul id="menu-content" class="menu-content collapse out">
+                {% set visible_items = menu|map(data => data['content']|default([])|filter(val =>
+                    val['show_sub_menu'] and val.title and
+                    (access == 'central' or val.page not in ['/front/reminder.php', '/front/rssfeed.php'])
+                )) %}
                 {% for menu_name, data in menu|filter(data => data['show_menu']) %}
-                {% if menu_name =='favorite' or data['content']|filter(val => val['show_sub_menu']) is not empty %}
+                {% if menu_name == 'favorite' or (data['show_sub_menu'] and visible_items[menu_name] is not empty) %}
                     <li title="{{data['title']}}" id='menu-{{menu_name}}' class='menu {{data['class']}} {{menu_favorite_on ? '' : 'hidden'}} w-md-100' tabindex="0">
                         <a href="#" aria-label="{{ menu_name | trans }}" class="nav-link {{menu[menu_name]['is_open'] ?: 'collapsed'}}" onclick="openMenu(this, '{{menu_name}}')" data-bs-toggle="collapse" data-bs-target="#submenu-{{menu_name}}" aria-expanded="false">
                             <i class="bubble-icon fas {{menu[menu_name]['icon']}}" aria-hidden="true"></i>
@@ -20,7 +24,7 @@
                                     <p>{{'You can add your favorite section to this menu. To do this click on the cogwheel then click and the star next to the menu you wish to add as a favorite.'|trans}}</p>
 
                                     {% for menu_name, data in menu|filter(data => data['show_menu']) %}
-                                        {% for sub_menu_name,val in data['content']|filter(val => val['show_sub_menu']) %}
+                                        {% for sub_menu_name,val in visible_items[menu_name] %}
                                             {% if val['is_favorite'] %}
                                                 <li>
                                                     <a data-menu-name="{{menu_name}}" data-submenu-name="{{sub_menu_name | trans}}" href="{{root_doc}}{{val['page']}}" {{val['shortcut_attr']|raw}} {{ val['target_blank']|default(false) ? 'target="_blank" rel="noopener noreferrer"' : '' }} id='favorite-section-{{sub_menu_name}}' class="{{val['is_favorite'] ? 'section-favorite'}} {{menu[val['part']]['content'][sub_menu_name]['sub_menu_class']}}">
@@ -32,16 +36,14 @@
                                         {% endfor %}
                                     {% endfor %}
                                 {% endif %}
-                                {% for sub_menu_name,val in data['content']|filter(val => val['show_sub_menu']) %}
-                                    {% if val.title and (access == 'central' or (val.page != '/front/reminder.php' and val.page != '/front/rssfeed.php')) %}
-                                        <li>
-                                            <a aria-label={{val['title']}} data-menu-name="{{menu_name}}" data-submenu-name="{{sub_menu_name}}" href="{{root_doc}}{{val['page']}}" {{val['shortcut_attr']|raw}} {{ val['target_blank']|default(false) ? 'target="_blank" rel="noopener noreferrer"' : '' }} id='section-{{sub_menu_name}}' class="{{val['is_open'] ? 'show' : ''}} {{val['is_favorite'] ? 'section-favorite'}} {{menu[val['part']]['content'][sub_menu_name]['sub_menu_class']}}">
-                                                <i class='submenu-icon fa-fw {{val['icon']}}' aria-hidden="true"></i>
-                                                <span>{{val['title']}}</span>
-                                                <i class="star-icon" title="favorite icon" aria-label="favorite icon"></i>
-                                            </a>
-                                        </li>
-                                    {% endif %}
+                                {% for sub_menu_name,val in visible_items[menu_name] %}
+                                    <li>
+                                        <a aria-label={{val['title']}} data-menu-name="{{menu_name}}" data-submenu-name="{{sub_menu_name}}" href="{{root_doc}}{{val['page']}}" {{val['shortcut_attr']|raw}} {{ val['target_blank']|default(false) ? 'target="_blank" rel="noopener noreferrer"' : '' }} id='section-{{sub_menu_name}}' class="{{val['is_open'] ? 'show' : ''}} {{val['is_favorite'] ? 'section-favorite'}} {{menu[val['part']]['content'][sub_menu_name]['sub_menu_class']}}">
+                                            <i class='submenu-icon fa-fw {{val['icon']}}' aria-hidden="true"></i>
+                                            <span>{{val['title']}}</span>
+                                            <i class="star-icon" title="favorite icon" aria-label="favorite icon"></i>
+                                        </a>
+                                    </li>
                                 {% endfor %}
                             </ul>
                         {% endif %}
