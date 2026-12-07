@@ -144,6 +144,11 @@ var libsConfig = {
 };
 
 var libs = {
+   '@fortawesome/fontawesome-free': [
+      {
+         from: 'svgs/**/*.svg',
+      }
+   ],
    '@fullcalendar': [
       {
          context: 'core',

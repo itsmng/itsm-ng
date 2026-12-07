@@ -39,7 +39,6 @@ class OidcProvider extends CommonDBTM
 {
     public static $rightname = 'config';
     public static $undisclosedFields = ['client_secret'];
-    private const FONT_AWESOME_SVGS = GLPI_ROOT . '/node_modules/@fortawesome/fontawesome-free/svgs/';
     private const ICON_STYLES = ['fas' => 'solid', 'far' => 'regular', 'fab' => 'brands'];
 
     public static function getTypeName($nb = 0)
@@ -255,6 +254,12 @@ class OidcProvider extends CommonDBTM
         return $choices;
     }
 
+    private static function buttonIconDirectory(): string
+    {
+        $bundled = GLPI_ROOT . '/public/lib/fortawesome/fontawesome-free/svgs/';
+        return is_dir($bundled) ? $bundled : GLPI_ROOT . '/node_modules/@fortawesome/fontawesome-free/svgs/';
+    }
+
     public static function buttonIcons()
     {
         $icons = [];
@@ -263,8 +268,9 @@ class OidcProvider extends CommonDBTM
             'far' => ' (' . _x('Font Awesome icon style', 'Regular') . ')',
             'fab' => ' (' . _x('Font Awesome icon style', 'Brand') . ')',
         ];
+        $iconDirectory = self::buttonIconDirectory();
         foreach (self::ICON_STYLES as $prefix => $directory) {
-            foreach (glob(self::FONT_AWESOME_SVGS . $directory . '/*.svg') ?: [] as $file) {
+            foreach (glob($iconDirectory . $directory . '/*.svg') ?: [] as $file) {
                 $name = basename($file, '.svg');
                 $icons[$prefix . ' fa-' . $name] = ucfirst(str_replace('-', ' ', $name)) . $suffixes[$prefix];
             }
@@ -285,7 +291,7 @@ class OidcProvider extends CommonDBTM
         if (!preg_match('/^(fas|far|fab) fa-([a-z0-9-]+)$/D', $icon, $parts)) {
             return '';
         }
-        $file = self::FONT_AWESOME_SVGS . self::ICON_STYLES[$parts[1]] . '/' . $parts[2] . '.svg';
+        $file = self::buttonIconDirectory() . self::ICON_STYLES[$parts[1]] . '/' . $parts[2] . '.svg';
         return is_file($file) ? $icon : '';
     }
 
