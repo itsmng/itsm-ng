@@ -239,7 +239,7 @@
 
   <div class="row g-3 justify-content-center">
     {% for panel in panels %}
-      <div class="col-12 {% if helpdesk %}col-lg-8{% else %}col-md-10 col-lg-6 col-xl-4{% endif %} itil-actor-col{% if panel.hidden %} d-none{% endif %}">
+      <div class="col-12 {{ helpdesk ? 'col-md-8' : 'col-md-10' }} col-lg-6 col-xl-4 itil-actor-col{% if panel.hidden %} d-none{% endif %}">
         <section class="itil-actor-card"
                  data-panel-id="{{ panel.id }}"
                  data-actor-role="{{ panel.actorType }}"
