@@ -675,7 +675,8 @@ class Update extends CommonGLPI
                 update212to213();
 
                 // no break
-            case "2.1.3":
+            case "2.1.10":
+            case "2.1.11":
                 include_once "{$updir}itsm_update_213_220.php";
                 update213to220();
 
@@ -723,7 +724,7 @@ class Update extends CommonGLPI
         // Reset telemetry if its state is running, assuming it remained stuck due to telemetry service issue (see #7492).
         $crontask_telemetry = new CronTask();
         $crontask_telemetry->getFromDBbyName("Telemetry", "telemetry");
-        if ($crontask_telemetry->fields['state'] === CronTask::STATE_RUNNING) {
+        if (($crontask_telemetry->fields['state'] ?? null) === CronTask::STATE_RUNNING) {
             $crontask_telemetry->resetDate();
             $crontask_telemetry->resetState();
         }
