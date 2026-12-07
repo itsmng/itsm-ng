@@ -92,10 +92,19 @@ class Oidc extends \DbTestCase
         $button = \OidcProvider::loginButton($provider);
         $this->string($button['label'])->isIdenticalTo('Sign in with Organization');
         $this->string($button['style'])->contains('background:#001A72;')->contains('color:#ffffff;');
-        $this->string($button['icon'])->isIdenticalTo('fa-building');
+        $this->string($button['icon'])->isIdenticalTo('fas fa-building');
+        $this->string(\OidcProvider::loginButton(array_replace($provider, ['button_icon' => 'fa-shield']))['icon'])
+            ->isIdenticalTo('fas fa-shield-alt');
         $this->string(\OidcProvider::loginButton(array_replace($provider, ['button_color' => '#ffffff']))['style'])
             ->contains('color:#000000;');
         $item = new \OidcProvider();
+        foreach (['far fa-building', 'fab fa-creative-commons-sampling-plus', 'fas fa-american-sign-language-interpreting'] as $icon) {
+            $this->array(\OidcProvider::buttonIcons())->hasKey($icon);
+            $this->boolean($item->update(['id' => $provider['id'], 'button_icon' => $icon]))->isTrue();
+            $saved = \OidcProvider::load($provider['id']);
+            $this->string($saved['button_icon'])->isIdenticalTo($icon);
+            $this->string(\OidcProvider::loginButton($saved)['icon'])->isIdenticalTo($icon);
+        }
         $this->boolean($item->update(['id' => $provider['id'], 'button_label' => '   ', 'button_color' => '', 'button_icon' => '']))->isTrue();
         $button = \OidcProvider::loginButton(\OidcProvider::load($provider['id']));
         $this->array($button)->isIdenticalTo(['label' => 'Organization', 'style' => '', 'icon' => '']);
@@ -105,7 +114,8 @@ class Oidc extends \DbTestCase
     {
         $this->login();
         foreach ([['button_color' => '#fff'], ['button_color' => 'red;background:url(https://example.org)'],
-            ['button_icon' => 'fa-key" onclick="alert(1)'], ['button_label' => str_repeat('x', 256)],
+            ['button_icon' => 'fa-key" onclick="alert(1)'], ['button_icon' => 'fab fa-building'],
+            ['button_label' => str_repeat('x', 256)],
             ['button_label' => ['invalid']]] as $invalid) {
             $this->exception(function () use ($invalid) {
                 $this->provider($invalid);
@@ -207,6 +217,7 @@ class Oidc extends \DbTestCase
         libxml_use_internal_errors($previousErrors);
         $xpath = new \DOMXPath($document);
         $config = json_decode($xpath->evaluate('string(//script[@id="oidcSources_config"])'), true);
+        $this->boolean($config['search']['enabled'])->isFalse();
         $row = $config['dataSource']['rows'][$provider['id']];
         $this->string($row[0])->contains('auth.oidc.form.php?id=' . $provider['id'])->contains('&lt;script&gt;');
         $this->integer($xpath->query('//input[@name="client_id"]')->length)->isIdenticalTo(0);
@@ -259,39 +270,34 @@ class Oidc extends \DbTestCase
         $this->variable(\OidcIdentity::findUser($a, ['iss' => $a['issuer'], 'sub' => 'SHARED-SUB']))->isNull();
     }
 
-    public function testEmailLinksSecondaryAddressAndPreservesLdap()
+    public function testAccountCannotAutomaticallyBindASecondSubjectForTheSameSource()
     {
         $this->login();
-        $provider = $this->provider(['link_method' => 'email']);
-        $user = $this->user('_oidc_ldap', \Auth::LDAP);
-        $email = new \UserEmail();
-        $email->add(['users_id' => $user->getID(), 'email' => 'primary@example.org', 'is_default' => 1]);
-        $email->add(['users_id' => $user->getID(), 'email' => 'secondary@example.org']);
-        $claims = $this->claims($provider, 'opaque-sub', ['email' => 'secondary@example.org', 'email_verified' => true]);
-        $resolved = \Oidc::authenticateClaims($provider, $claims);
-        $this->integer((int) $resolved->getID())->isIdenticalTo((int) $user->getID());
-        $this->integer((int) $resolved->fields['authtype'])->isIdenticalTo(\Auth::LDAP);
-        $this->string($resolved->fields['name'])->isIdenticalTo('_oidc_ldap');
-        $claims['userinfo']['email'] = 'changed@example.org';
+        $provider = $this->provider(['link_method' => 'username']);
+        $user = $this->user('_oidc_link_once');
+        $claims = $this->claims($provider, 'first-subject', ['preferred_username' => '_oidc_link_once']);
+        $this->integer((int) \Oidc::authenticateClaims($provider, $claims)->getID())->isIdenticalTo((int) $user->getID());
+
+        $other = $this->claims($provider, 'second-subject', $claims['userinfo']);
+        $other['userinfo']['sub'] = 'second-subject';
+        $this->exception(function () use ($provider, $other) {
+            \Oidc::authenticateClaims($provider, $other);
+        })->hasMessage('This account already has an identity for this OIDC source.');
         $this->integer((int) \Oidc::authenticateClaims($provider, $claims)->getID())->isIdenticalTo((int) $user->getID());
     }
 
-    public function testUnverifiedAndAmbiguousEmailAreRejected()
+    public function testEmailVerificationMustAttestTheMatchedAddress()
     {
         $this->login();
-        $provider = $this->provider(['link_method' => 'email']);
-        foreach (['_oidc_mail_a', '_oidc_mail_b'] as $name) {
-            $user = $this->user($name);
-            (new \UserEmail())->add(['users_id' => $user->getID(), 'email' => 'duplicate@example.org']);
-        }
-        $claims = $this->claims($provider, 'new', ['email' => 'duplicate@example.org', 'email_verified' => false]);
+        $provider = $this->provider(['link_method' => 'email', 'email_claim' => '/alternate_email']);
+        $claims = $this->claims($provider, 'opaque-sub', [
+            'email' => 'verified@example.org',
+            'alternate_email' => 'directory@example.org',
+            'email_verified' => true,
+        ]);
         $this->exception(function () use ($provider, $claims) {
             \Oidc::authenticateClaims($provider, $claims);
         })->hasMessage('Initial email linking requires a verified email claim.');
-        $claims['userinfo']['email_verified'] = true;
-        $this->exception(function () use ($provider, $claims) {
-            \Oidc::authenticateClaims($provider, $claims);
-        })->hasMessage('OIDC account matching is ambiguous.');
     }
 
     public function testProviderCanAllowMissingEmailVerification()
@@ -321,9 +327,10 @@ class Oidc extends \DbTestCase
             \Oidc::authenticateClaims($provider, $unmatched);
         })->hasMessage('OIDC user creation is disabled.');
 
-        $resolved = \Oidc::authenticateClaims($provider, $claims);
-        $this->integer((int) $resolved->getID())->isIdenticalTo((int) $user->getID());
-        $this->integer((int) $resolved->fields['authtype'])->isIdenticalTo(\Auth::LDAP);
+        // A stored LDAP-account email alone is insufficient without an authoritative directory match.
+        $this->exception(function () use ($provider, $claims) {
+            \Oidc::authenticateClaims($provider, $claims);
+        })->hasMessage('OIDC user creation is disabled.');
     }
 
     public function testInactiveAndInvalidIdentitiesAreRejected()
@@ -473,7 +480,7 @@ class Oidc extends \DbTestCase
         $manual = (new \Group())->add(['name' => '_oidc_manual', 'entities_id' => 0]);
         (new \Group_User())->add(['users_id' => $user->getID(), 'groups_id' => $manual, 'is_dynamic' => 0]);
         foreach ([$a, $b] as $source) {
-            $this->mapping($source, 'groups', '/groups', ['lookup_mode' => 'create', 'missing_policy' => 'clear']);
+            $this->mapping($source, 'groups', '/groups', ['lookup_mode' => 'create', 'clear_empty_groups' => 1]);
             $claims = $this->claims($source, 'groups-sub', ['preferred_username' => '_oidc_groups', 'groups' => ['_oidc_shared']]);
             \Oidc::authenticateClaims($source, $claims);
         }
@@ -484,6 +491,23 @@ class Oidc extends \DbTestCase
         $remaining = iterator_to_array($DB->request(['FROM' => 'glpi_groups_users', 'WHERE' => ['users_id' => $user->getID()]]));
         $this->integer(count($remaining))->isIdenticalTo(1);
         $this->integer((int) reset($remaining)['groups_id'])->isIdenticalTo((int) $manual);
+    }
+
+    public function testEmptyAndMissingGroupClaimsHaveSeparatePolicies()
+    {
+        $this->login();
+        $provider = $this->provider();
+        $id = $this->mapping($provider, 'groups', '/groups', ['missing_policy' => 'clear']);
+        $claims = $this->claims($provider, 'groups-sub', ['groups' => []]);
+        $this->array(\OidcMapping::values($provider['id'], $claims, [], false))->isEmpty();
+        $missing = $this->claims($provider, 'groups-sub');
+        $this->array(\OidcMapping::values($provider['id'], $missing, [], false))->isIdenticalTo(['groups' => []]);
+
+        $this->boolean((new \OidcMapping())->update(['id' => $id,
+            'missing_policy' => 'preserve', 'clear_empty_groups' => 1,
+        ]))->isTrue();
+        $this->array(\OidcMapping::values($provider['id'], $claims, [], false))->isIdenticalTo(['groups' => []]);
+        $this->array(\OidcMapping::values($provider['id'], $missing, [], false))->isEmpty();
     }
 
     public function testPluginResolutionAndCustomMapping()
@@ -736,11 +760,15 @@ class Oidc extends \DbTestCase
         $claims['id_token']['preferred_username'] = '_oidc_token_login';
         $this->integer((int) \Oidc::authenticateClaims($provider, $claims)->getID())->isIdenticalTo((int) $user->getID());
         $emailSource = $this->provider(['name' => 'Token email', 'link_method' => 'email', 'email_claim_source' => 'id_token']);
-        (new \UserEmail())->add(['users_id' => $user->getID(), 'email' => 'token@example.org']);
-        $claims = $this->claims($emailSource, 'token-email');
+        $claims = $this->claims($emailSource, 'token-email', ['email_verified' => true]);
         $claims['id_token']['email'] = 'token@example.org';
+        $this->exception(function () use ($emailSource, $claims) {
+            \Oidc::authenticateClaims($emailSource, $claims);
+        })->hasMessage('Initial email linking requires a verified email claim.');
         $claims['id_token']['email_verified'] = true;
-        $this->integer((int) \Oidc::authenticateClaims($emailSource, $claims)->getID())->isIdenticalTo((int) $user->getID());
+        $this->exception(function () use ($emailSource, $claims) {
+            \Oidc::authenticateClaims($emailSource, $claims);
+        })->hasMessage('OIDC user creation is disabled.');
     }
 
     public function testQuotedClaimsRemainLiteralValues()
@@ -761,9 +789,10 @@ class Oidc extends \DbTestCase
         $this->string($row['subject'])->isIdenticalTo('NULL');
         $this->integer(count($DB->request(['FROM' => 'glpi_groups', 'WHERE' => ['name' => \Oidc::literal("O'Connor team")]])))->isIdenticalTo(1);
         $this->integer(count($DB->request(['FROM' => 'glpi_useremails', 'WHERE' => ['users_id' => $user->getID(), 'email' => \Oidc::literal("o'connor@example.org")]])))->isIdenticalTo(1);
-        $claims = $this->claims($provider, "sub'with\\quotes", ['preferred_username' => "_oidc_o'connor", 'groups' => ["O'Connor team"], 'email' => "o'connor@example.org"]);
+        $other = $this->user("_oidc_d'angelo");
+        $claims = $this->claims($provider, "sub'with\\quotes", ['preferred_username' => "_oidc_d'angelo"]);
         \Oidc::authenticateClaims($provider, $claims);
-        $this->integer((int) \OidcIdentity::findUser($provider, $claims['id_token']))->isIdenticalTo((int) $user->getID());
+        $this->integer((int) \OidcIdentity::findUser($provider, $claims['id_token']))->isIdenticalTo((int) $other->getID());
         $attack = $this->claims($provider, 'unlinked-attack', ['preferred_username' => "x' OR 1-- "]);
         $this->exception(function () use ($provider, $attack) {
             \Oidc::authenticateClaims($provider, $attack);

@@ -37,7 +37,7 @@ Session::checkRight("config", UPDATE);
 
 OidcProvider::saveConfiguration();
 
-Html::header(OidcProvider::getTypeName(), $_SERVER['PHP_SELF'], 'config', 'auth', 'oidc');
+Auth::showAuthOIDCHeader();
 
 Auth::showAuthOIDCForm((int) ($_GET['id'] ?? 0));
 

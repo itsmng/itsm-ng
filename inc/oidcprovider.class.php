@@ -39,6 +39,8 @@ class OidcProvider extends CommonDBTM
 {
     public static $rightname = 'config';
     public static $undisclosedFields = ['client_secret'];
+    private const FONT_AWESOME_SVGS = GLPI_ROOT . '/node_modules/@fortawesome/fontawesome-free/svgs/';
+    private const ICON_STYLES = ['fas' => 'solid', 'far' => 'regular', 'fab' => 'brands'];
 
     public static function getTypeName($nb = 0)
     {
@@ -59,11 +61,11 @@ class OidcProvider extends CommonDBTM
     {
         $provider = new self();
         if (!$provider->getFromDB((int) $id) || ($active && !$provider->fields['is_active'])) {
-            throw new RuntimeException('OIDC source is unavailable.');
+            throw new RuntimeException(__('OIDC source is unavailable.'));
         }
         $plugin = $provider->fields['required_plugin'];
         if ($active && $plugin !== '' && !Plugin::isPluginActive($plugin)) {
-            throw new RuntimeException('The plugin required by this OIDC source is unavailable.');
+            throw new RuntimeException(__('The plugin required by this OIDC source is unavailable.'));
         }
         return $provider->fields;
     }
@@ -96,13 +98,13 @@ class OidcProvider extends CommonDBTM
                 'link_method', 'login_claim', 'email_claim', 'login_claim_source', 'email_claim_source', 'required_plugin',
                 'button_label', 'button_color', 'button_icon'], true)
                 && !is_string($value)) {
-                throw new InvalidArgumentException('OIDC configuration values must be strings.');
+                throw new InvalidArgumentException(__('OIDC configuration values must be strings.'));
             }
         }
         $config = $input + $this->fields;
         foreach (['name', 'issuer', 'client_id'] as $field) {
             if (!isset($config[$field]) || !is_string($config[$field]) || trim($config[$field]) === '') {
-                throw new InvalidArgumentException('Name, issuer and client ID are required.');
+                throw new InvalidArgumentException(__('Name, issuer and client ID are required.'));
             }
             $input[$field] = trim($config[$field]);
         }
@@ -113,20 +115,20 @@ class OidcProvider extends CommonDBTM
         }
         $linkMethod = $config['link_method'] ?? 'none';
         if (!in_array($linkMethod, ['none', 'username', 'email', 'plugin', 'legacy'], true)) {
-            throw new InvalidArgumentException('Invalid account-linking policy.');
+            throw new InvalidArgumentException(__('Invalid account-linking policy.'));
         }
         if ($linkMethod === 'legacy' && empty($this->fields['is_legacy'])) {
-            throw new InvalidArgumentException('The legacy linking policy is reserved for migrated sources.');
+            throw new InvalidArgumentException(__('The legacy linking policy is reserved for migrated sources.'));
         }
         if (!preg_match('/^[a-z0-9_]*$/i', $config['required_plugin'] ?? '')) {
-            throw new InvalidArgumentException('Invalid OIDC plugin name.');
+            throw new InvalidArgumentException(__('Invalid OIDC plugin name.'));
         }
         foreach (['login_claim', 'email_claim'] as $field) {
             OidcMapping::validatePath(stripslashes($config[$field] ?? ''));
         }
         foreach (['login_claim_source', 'email_claim_source'] as $field) {
             if (!in_array($config[$field] ?? 'userinfo', ['userinfo', 'id_token'], true)) {
-                throw new InvalidArgumentException('Invalid OIDC account-matching payload.');
+                throw new InvalidArgumentException(__('Invalid OIDC account-matching payload.'));
             }
         }
         if (isset($input['button_label'])) {
@@ -134,14 +136,19 @@ class OidcProvider extends CommonDBTM
         }
         $label = trim(stripslashes($config['button_label'] ?? ''));
         if (mb_strlen($label) > 255) {
-            throw new InvalidArgumentException('The OIDC button text cannot exceed 255 characters.');
+            throw new InvalidArgumentException(__('The OIDC button text cannot exceed 255 characters.'));
         }
         $color = $config['button_color'] ?? '';
         if ($color !== '' && !preg_match('/^#[0-9a-f]{6}$/iD', $color)) {
-            throw new InvalidArgumentException('Use a six-digit hexadecimal button color.');
+            throw new InvalidArgumentException(__('Use a six-digit hexadecimal button color.'));
         }
-        if (!array_key_exists($config['button_icon'] ?? '', self::buttonIcons())) {
-            throw new InvalidArgumentException('Invalid OIDC button icon.');
+        $icon = $config['button_icon'] ?? '';
+        $iconClass = self::buttonIconClass($icon);
+        if ($icon !== '' && $iconClass === '') {
+            throw new InvalidArgumentException(__('Invalid OIDC button icon.'));
+        }
+        if (isset($input['button_icon'])) {
+            $input['button_icon'] = $iconClass;
         }
         if (isset($input['client_secret']) && $input['client_secret'] !== '') {
             $input['client_secret'] = Toolbox::sodiumEncrypt(stripslashes($input['client_secret']));
@@ -156,18 +163,68 @@ class OidcProvider extends CommonDBTM
     private static function validateUrl($url, $allowQuery)
     {
         if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            throw new InvalidArgumentException('Invalid OIDC URL.');
+            throw new InvalidArgumentException(__('Invalid OIDC URL.'));
         }
         $parts = parse_url($url);
         if (strtolower($parts['scheme']) !== 'https') {
-            throw new InvalidArgumentException('OIDC URLs must use HTTPS.');
+            throw new InvalidArgumentException(__('OIDC URLs must use HTTPS.'));
         }
         if (isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
-            throw new InvalidArgumentException('OIDC URLs cannot contain credentials or fragments.');
+            throw new InvalidArgumentException(__('OIDC URLs cannot contain credentials or fragments.'));
         }
         if (!$allowQuery && isset($parts['query'])) {
-            throw new InvalidArgumentException('The OIDC issuer cannot contain a query string.');
+            throw new InvalidArgumentException(__('The OIDC issuer cannot contain a query string.'));
         }
+    }
+
+    /** Inspect saved discovery configuration without sending client credentials or changing the source. */
+    public static function discoverIssuer(array $source)
+    {
+        $issuer = $source['issuer'];
+        self::validateUrl($issuer, false);
+        $request = curl_init(rtrim($issuer, '/') . '/.well-known/openid-configuration');
+        try {
+            curl_setopt_array($request, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 10,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_SSL_VERIFYPEER => true,
+            ]);
+            if (!empty($source['proxy'])) {
+                curl_setopt($request, CURLOPT_PROXY, $source['proxy']);
+            }
+            if (!empty($source['cert'])) {
+                curl_setopt($request, CURLOPT_CAINFO, $source['cert']);
+            }
+            $response = curl_exec($request);
+            if ($response === false || (int) curl_getinfo($request, CURLINFO_HTTP_CODE) !== 200) {
+                throw new RuntimeException(__('Unable to load the OpenID Connect discovery document.'));
+            }
+        } finally {
+            curl_close($request);
+        }
+        $metadata = json_decode($response, true);
+        $discovered = $metadata['issuer'] ?? null;
+        if (!is_string($discovered)) {
+            throw new RuntimeException(__('The OpenID Connect discovery document does not contain an issuer URL.'));
+        }
+        self::validateUrl($discovered, false);
+        return $discovered;
+    }
+
+    public static function pendingIssuer(array $source)
+    {
+        $pending = $_SESSION['_oidc_discovered_issuer'][$source['id'] ?? 0] ?? null;
+        if ($pending === null || $pending['source'] !== self::issuerCheckInput($source)) {
+            return null;
+        }
+        return $pending['issuer'];
+    }
+
+    private static function issuerCheckInput(array $source)
+    {
+        return array_intersect_key($source, array_flip(['issuer', 'proxy', 'cert']));
     }
 
     public static function legacyId()
@@ -175,7 +232,7 @@ class OidcProvider extends CommonDBTM
         global $DB;
         $rows = $DB->request(['FROM' => 'glpi_oidcproviders', 'WHERE' => ['is_legacy' => 1]]);
         if (count($rows) !== 1) {
-            throw new RuntimeException('An explicit OIDC source is required.');
+            throw new RuntimeException(__('An explicit OIDC source is required.'));
         }
         return (int) $rows->next()['id'];
     }
@@ -200,18 +257,46 @@ class OidcProvider extends CommonDBTM
 
     public static function buttonIcons()
     {
-        return ['' => __('No icon'), 'fa-key' => __('Key'), 'fa-building' => __('Organization'),
-            'fa-users' => __('Users'), 'fa-shield' => __('Shield'), 'fa-globe' => __('Globe')];
+        $icons = [];
+        $suffixes = [
+            'fas' => '',
+            'far' => ' (' . _x('Font Awesome icon style', 'Regular') . ')',
+            'fab' => ' (' . _x('Font Awesome icon style', 'Brand') . ')',
+        ];
+        foreach (self::ICON_STYLES as $prefix => $directory) {
+            foreach (glob(self::FONT_AWESOME_SVGS . $directory . '/*.svg') ?: [] as $file) {
+                $name = basename($file, '.svg');
+                $icons[$prefix . ' fa-' . $name] = ucfirst(str_replace('-', ' ', $name)) . $suffixes[$prefix];
+            }
+        }
+        natcasesort($icons);
+        return ['' => __('No icon')] + $icons;
+    }
+
+    public static function buttonIconClass(string $icon): string
+    {
+        // Providers created before the picker stored only the icon name.
+        if ($icon === 'fa-shield') {
+            $icon = 'fa-shield-alt';
+        }
+        if (strpos($icon, 'fa-') === 0) {
+            $icon = 'fas ' . $icon;
+        }
+        if (!preg_match('/^(fas|far|fab) fa-([a-z0-9-]+)$/D', $icon, $parts)) {
+            return '';
+        }
+        $file = self::FONT_AWESOME_SVGS . self::ICON_STYLES[$parts[1]] . '/' . $parts[2] . '.svg';
+        return is_file($file) ? $icon : '';
     }
 
     public static function loginButton(array $source)
     {
         $label = trim($source['button_label'] ?? '');
-        $button = ['label' => $label !== '' ? $label : $source['name'], 'style' => '', 'icon' => ''];
-        $icon = $source['button_icon'] ?? '';
-        if (array_key_exists($icon, self::buttonIcons())) {
-            $button['icon'] = $icon;
-        }
+        $button = [
+            'label' => $label !== '' ? $label : $source['name'],
+            'style' => '',
+            'icon' => self::buttonIconClass($source['button_icon'] ?? ''),
+        ];
         $color = $source['button_color'] ?? '';
         if (!preg_match('/^#[0-9a-f]{6}$/iD', $color)) {
             return $button;
@@ -257,6 +342,29 @@ class OidcProvider extends CommonDBTM
                 Config::setConfigurationValues('core', ['oidc_auto_login_provider' => $id]);
                 Html::redirect('auth.oidc.php');
             }
+            if (isset($_POST['check_issuer']) || isset($_POST['apply_discovered_issuer'])) {
+                $id = (int) ($_POST['id'] ?? 0);
+                $source = self::load($id, false);
+                if (isset($_POST['check_issuer'])) {
+                    unset($_SESSION['_oidc_discovered_issuer'][$id]);
+                    $issuer = self::discoverIssuer($source);
+                    if ($issuer === $source['issuer']) {
+                        Session::addMessageAfterRedirect(__('The issuer URL matches the discovery document.'));
+                    } else {
+                        $_SESSION['_oidc_discovered_issuer'][$id] = [
+                            'source' => self::issuerCheckInput($source),
+                            'issuer' => $issuer,
+                        ];
+                    }
+                } else {
+                    $issuer = self::pendingIssuer($source);
+                    if ($issuer === null || !(new self())->update(['id' => $id, 'issuer' => $issuer])) {
+                        throw new RuntimeException(__('Check the issuer again before saving the discovered URL.'));
+                    }
+                    unset($_SESSION['_oidc_discovered_issuer'][$id]);
+                }
+                Html::redirect('auth.oidc.form.php?id=' . $id);
+            }
             if (!isset($_POST['save'])) {
                 return;
             }
@@ -280,7 +388,7 @@ class OidcProvider extends CommonDBTM
                 $saved = (bool) $id;
             }
             if (!$saved) {
-                throw new RuntimeException('Unable to save OIDC source.');
+                throw new RuntimeException(__('Unable to save OIDC source.'));
             }
             Html::redirect('auth.oidc.form.php?id=' . $id);
         } catch (InvalidArgumentException | RuntimeException $e) {

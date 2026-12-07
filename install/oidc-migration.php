@@ -41,15 +41,34 @@ function migrateOidcProviders($encryptedLegacySecrets)
             $DB->queryOrDie($statement, 'Unable to create the OIDC schema');
         }
     }
-    foreach (['button_label' => 255, 'button_color' => 7, 'button_icon' => 32] as $field => $length) {
+    foreach (['button_label' => 255, 'button_color' => 7, 'button_icon' => 64] as $field => $length) {
         if (!$DB->fieldExists('glpi_oidcproviders', $field, false)) {
             $DB->queryOrDie("ALTER TABLE glpi_oidcproviders ADD `$field` varchar($length) NOT NULL DEFAULT ''", 'Unable to add OIDC button settings');
         }
+    }
+    $iconField = $DB->getField('glpi_oidcproviders', 'button_icon', false);
+    if (($iconField['Type'] ?? '') === 'varchar(32)') {
+        $DB->queryOrDie(
+            "ALTER TABLE glpi_oidcproviders MODIFY `button_icon` varchar(64) NOT NULL DEFAULT ''",
+            'Unable to widen the OIDC button icon field'
+        );
     }
     if (!$DB->fieldExists('glpi_oidcproviders', 'allow_missing_email_verified', false)) {
         $DB->queryOrDie(
             'ALTER TABLE glpi_oidcproviders ADD `allow_missing_email_verified` tinyint(1) NOT NULL DEFAULT 0 AFTER `email_claim_source`',
             'Unable to add the OIDC email verification setting'
+        );
+    }
+    if (!$DB->fieldExists('glpi_oidcmappings', 'clear_empty_groups', false)) {
+        $DB->queryOrDie(
+            'ALTER TABLE glpi_oidcmappings ADD `clear_empty_groups` tinyint(1) NOT NULL DEFAULT 0 AFTER `missing_policy`',
+            'Unable to add the OIDC empty group policy'
+        );
+    }
+    if (!$DB->request("SHOW INDEX FROM glpi_oidcidentities WHERE Key_name = 'provider_user'")->next()) {
+        $DB->queryOrDie(
+            'ALTER TABLE glpi_oidcidentities ADD UNIQUE KEY `provider_user` (`oidcproviders_id`, `users_id`)',
+            'Unable to add the OIDC identity constraint. Check for accounts with multiple links to the same source.'
         );
     }
     $state = Config::getConfigurationValues('core', ['oidc_migration_completed', 'itsmversion']);

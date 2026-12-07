@@ -8332,7 +8332,7 @@ CREATE TABLE IF NOT EXISTS `glpi_oidcproviders` (
   `name` varchar(255) NOT NULL,
   `button_label` varchar(255) NOT NULL DEFAULT '',
   `button_color` varchar(7) NOT NULL DEFAULT '',
-  `button_icon` varchar(32) NOT NULL DEFAULT '',
+  `button_icon` varchar(64) NOT NULL DEFAULT '',
   `issuer` varchar(1024) COLLATE utf8_bin NOT NULL,
   `client_id` varchar(255) NOT NULL,
   `client_secret` text,
@@ -8365,6 +8365,7 @@ CREATE TABLE IF NOT EXISTS `glpi_oidcmappings` (
   `target` varchar(100) NOT NULL,
   `sync_mode` varchar(16) NOT NULL DEFAULT 'always',
   `missing_policy` varchar(16) NOT NULL DEFAULT 'preserve',
+  `clear_empty_groups` tinyint(1) NOT NULL DEFAULT 0,
   `transform` varchar(16) NOT NULL DEFAULT 'none',
   `lookup_mode` varchar(16) NOT NULL DEFAULT 'id',
   PRIMARY KEY (`id`),
@@ -8382,6 +8383,7 @@ CREATE TABLE IF NOT EXISTS `glpi_oidcidentities` (
   `needs_sync` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `provider_identity` (`oidcproviders_id`,`identity_key`),
+  UNIQUE KEY `provider_user` (`oidcproviders_id`,`users_id`),
   KEY `users_id` (`users_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 

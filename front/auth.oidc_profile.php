@@ -35,7 +35,7 @@ include('../inc/includes.php');
 
 Session::checkRight("config", UPDATE);
 
-Html::header(__('External authentication sources'), $_SERVER['PHP_SELF'], "config", "auth", "oidc");
+Auth::showAuthOIDCHeader();
 
 if (!isset($_GET['id'])) {
     Html::redirect('auth.oidc.php');

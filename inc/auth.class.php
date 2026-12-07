@@ -117,7 +117,6 @@ class Auth extends CommonGLPI
 
             $menu['options']['oidc']['title']           = OidcProvider::getTypeName();
             $menu['options']['oidc']['page']            = '/front/auth.oidc.php';
-            $menu['options']['oidc']['links']['search'] = '/front/auth.oidc.php';
             $menu['options']['oidc']['links']['add']    = '/front/auth.oidc.form.php';
 
             $menu['options']['others']['title']         = __('Others');
@@ -1791,6 +1790,16 @@ class Auth extends CommonGLPI
         renderTwigForm($form);
     }
 
+    public static function showAuthOIDCHeader(): void
+    {
+        // Sessions started before the OIDC rework can still have the old menu.
+        $links = $_SESSION['glpimenu']['config']['content']['auth']['options']['oidc']['links'] ?? [];
+        if (empty($links['add']) || isset($links['search'])) {
+            unset($_SESSION['glpimenu']);
+        }
+        Html::header(OidcProvider::getTypeName(), $_SERVER['PHP_SELF'], 'config', 'auth', 'oidc');
+    }
+
     /**
      * Show the configured OpenID Connect sources.
      */
@@ -1810,7 +1819,7 @@ class Auth extends CommonGLPI
             }
         }
         renderTwigTemplate('table.twig', [
-            'id' => 'oidcSources', 'state_key' => 'OidcProvider', 'search' => true,
+            'id' => 'oidcSources', 'state_key' => 'OidcProvider',
             'fields' => [__('Name'), __('Active'), __('Issuer URL')], 'values' => $rows,
         ]);
         renderTwigForm([
@@ -1827,8 +1836,14 @@ class Auth extends CommonGLPI
     {
         global $CFG_GLPI;
         $source = $id ? OidcProvider::load($id, false) : [];
+        $discoveredIssuer = OidcProvider::pendingIssuer($source);
+        if ($discoveredIssuer !== null) {
+            echo '<p>' . OidcProvider::escape(__('Discovered issuer URL')) . ' <code>'
+                . OidcProvider::escape($discoveredIssuer) . '</code></p>';
+        }
         $source += ['scope' => 'openid profile email', 'login_claim' => '/preferred_username',
             'email_claim' => '/email', 'use_pkce' => 1, 'link_method' => 'none'];
+        $source['button_icon'] = OidcProvider::buttonIconClass($source['button_icon'] ?? '');
         $plugins = array_map([OidcProvider::class, 'escape'], OidcProvider::pluginChoices($source['required_plugin'] ?? ''));
         $field = static function ($name, $type = 'text') use ($source) {
             return ['type' => $type, 'name' => $name, 'value' => $source[$name] ?? '', 'col_lg' => 6];
@@ -1844,6 +1859,10 @@ class Auth extends CommonGLPI
             'action' => $CFG_GLPI['root_doc'] . '/front/auth.oidc.form.php',
             'buttons' => [
                 ['name' => 'save', 'value' => __('Save'), 'class' => 'btn btn-primary'],
+                $id ? ['name' => 'check_issuer', 'value' => __('Check saved issuer'), 'class' => 'btn btn-secondary',
+                    'formnovalidate' => 'formnovalidate'] : [],
+                $discoveredIssuer !== null ? ['name' => 'apply_discovered_issuer', 'value' => __('Use discovered issuer'),
+                    'class' => 'btn btn-secondary', 'formnovalidate' => 'formnovalidate'] : [],
                 $id ? ['type' => 'button', 'value' => __('Mapping'), 'class' => 'btn btn-secondary',
                     'onclick' => "window.location.href='auth.oidc_profile.php?id=" . (int) $id . "'"] : [],
             ],
@@ -1858,7 +1877,8 @@ class Auth extends CommonGLPI
                 ]],
                 __('Login button') => ['visible' => true, 'inputs' => [
                     __('Login button text') => $field('button_label') + ['maxlength' => 255, 'placeholder' => $source['name'] ?? __('OpenID Connect')],
-                    __('Login button icon') => $select('button_icon', OidcProvider::buttonIcons()),
+                    __('Login button icon') => $select('button_icon', array_map([OidcProvider::class, 'escape'], OidcProvider::buttonIcons()))
+                        + ['id' => 'oidc-button-icon', 'noLib' => true],
                     __('Use a custom color') => ['type' => 'checkbox', 'name' => 'use_button_color', 'value' => empty($source['button_color']) ? 0 : 1, 'col_lg' => 6],
                     __('Login button color') => ['type' => 'color', 'name' => 'button_color', 'value' => ($source['button_color'] ?? '') ?: '#007bff',
                         'col_lg' => 6],
@@ -1867,9 +1887,9 @@ class Auth extends CommonGLPI
                     __('Initial account linking') => $select('link_method', $methods) + ['id' => 'oidc-link-method'],
                     __('Allow user creation') => $field('allow_provisioning', 'checkbox'),
                     __('Username claim path') => $field('login_claim'),
-                    __('Username claim payload') => $select('login_claim_source', ['userinfo' => 'UserInfo', 'id_token' => 'ID token']),
+                    __('Username claim payload') => $select('login_claim_source', ['userinfo' => 'UserInfo', 'id_token' => __('ID token')]),
                     __('Email claim path') => $field('email_claim'),
-                    __('Email claim payload') => $select('email_claim_source', ['userinfo' => 'UserInfo', 'id_token' => 'ID token']),
+                    __('Email claim payload') => $select('email_claim_source', ['userinfo' => 'UserInfo', 'id_token' => __('ID token')]),
                     __('Allow email linking without a verification claim') => $field('allow_missing_email_verified', 'checkbox')
                         + ['id' => 'oidc-allow-missing-email-verified'],
                 ]],
@@ -1892,6 +1912,20 @@ class Auth extends CommonGLPI
         };
         linkMethod.on('change', updateVisibility);
         updateVisibility();
+
+        const formatIcon = function(option) {
+            if (!option.id) {
+                return option.text;
+            }
+            return $('<span>').append($('<i>', {class: option.id, 'aria-hidden': 'true'}))
+                .append(document.createTextNode(' ' + option.text));
+        };
+        $('#oidc-button-icon').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            templateResult: formatIcon,
+            templateSelection: formatIcon
+        });
     });
 </script>
 HTML;
