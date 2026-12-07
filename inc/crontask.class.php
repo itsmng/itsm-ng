@@ -651,10 +651,10 @@ class CronTask extends CommonDBTM
         }
 
         if ($next < time()) {
-            echo __('As soon as possible') . '<br>(' . Html::convDateTime($disp) . ') ';
-        } else {
-            echo Html::convDateTime($disp);
+            return __('As soon as possible') . '<br>(' . Html::convDateTime($disp) . ') ';
         }
+
+        return Html::convDateTime($disp);
     }
 
     /**
@@ -774,7 +774,7 @@ class CronTask extends CommonDBTM
                         ],
                         __('Last run') => [
                             'content' => empty($this->fields['lastrun']) ? __('Never') :
-                                Html::convDateTime($this->fields['lastrun']) . "&nbsp;" . Html::showSimpleForm(
+                                Html::convDateTime($this->fields['lastrun']) . "&nbsp;" . Html::getSimpleForm(
                                     static::getFormURL(),
                                     'resetdate',
                                     __('Blank'),
