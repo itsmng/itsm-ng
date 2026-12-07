@@ -151,8 +151,7 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
          }
       }
 
-      $migrationNeeded = empty($currents['oidc_schema_ready'])
-          || version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
+      $migrationNeeded = version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
           || version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne');
       if (!$migrationNeeded && !$force) {
          $output->writeln('<info>' . __('No migration needed.') . '</info>');

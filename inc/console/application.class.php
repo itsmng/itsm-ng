@@ -232,8 +232,7 @@ class Application extends BaseApplication {
       $begin_time = microtime(true);
 
       if ($command instanceof GlpiCommandInterface && $command->requiresUpToDateDb()
-          && (empty($this->config['oidc_schema_ready']) || !isset($this->config['dbversion'])
-              || trim($this->config['dbversion']) !== ITSM_SCHEMA_VERSION)) {
+          && (!isset($this->config['dbversion']) || trim($this->config['dbversion']) !== ITSM_SCHEMA_VERSION)) {
          $output->writeln(
             '<error>'
             . __('The version of the database is not compatible with the version of the installed files. An update is necessary.')

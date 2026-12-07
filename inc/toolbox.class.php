@@ -2662,8 +2662,7 @@ class Toolbox {
             'core',
             [
                'itsmversion'       => ITSM_VERSION,
-               'itsmdbversion'     => ITSM_SCHEMA_VERSION,
-               'oidc_schema_ready' => 1
+               'itsmdbversion'     => ITSM_SCHEMA_VERSION
             ]
          );
 

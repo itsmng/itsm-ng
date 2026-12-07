@@ -120,7 +120,7 @@ class Update extends CommonGLPI {
       } else {
          $currents = Config::getConfigurationValues(
             'core',
-            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion', 'oidc_schema_ready']
+            ['version', 'dbversion', 'language', 'itsmversion', 'itsmdbversion']
          );
 
          if (!isset($currents['dbversion'])) {
@@ -550,16 +550,20 @@ class Update extends CommonGLPI {
          case "1.6.16":
          case "1.6.17":
          case "1.6.18":
-         case "1.6.19":
-         case "1.6.20":
-         case "1.6.21":
             include_once "{$updir}itsm_update_1610_1611.php";
             update1610to1611();
             include_once "{$updir}itsm_update_1611_1619.php";
             update1611to1619();
-            break;
 
+            // no break
+         case '1.6.19':
          case '1.6.20':
+         case '1.6.21':
+         case '1.6.22':
+            include_once "{$updir}itsm_update_1619_1623.php";
+            update1619to1623();
+
+            // no break
          case ITSM_VERSION:
          case ITSM_SCHEMA_VERSION:
             break;
@@ -577,9 +581,6 @@ class Update extends CommonGLPI {
                die(1);
             }
       }
-
-        require_once GLPI_ROOT . '/install/oidc-migration.php';
-        migrateOidcProviders(false);
 
       // Update version number and default langage and new version_founded ---- LEAVE AT THE END
       Config::setConfigurationValues('core', ['version'             => ITSM_VERSION,

@@ -170,8 +170,7 @@ if (!file_exists(GLPI_CONFIG_DIR . "/config_db.php")) {
       }
    }
 
-   if ((empty($CFG_GLPI['oidc_schema_ready']) || !isset($CFG_GLPI['dbversion'])
-       || trim($CFG_GLPI['dbversion']) !== ITSM_SCHEMA_VERSION)
+   if ((!isset($CFG_GLPI['dbversion']) || trim($CFG_GLPI['dbversion']) !== ITSM_SCHEMA_VERSION)
        && !isset($_GET["donotcheckversion"])) {
 
       Session::loadLanguage('', false);
