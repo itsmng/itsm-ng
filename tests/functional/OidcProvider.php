@@ -38,10 +38,8 @@ class OidcProvider extends \GLPITestCase
 {
     public function testExistingProviderUpgradeKeepsConfiguration()
     {
-        global $DB, $migration;
-        require_once GLPI_ROOT . '/install/itsm_update_220_221.php';
-        $migration = new \Migration(ITSM_SCHEMA_VERSION);
-        $migration->setOutputHandler(new \Symfony\Component\Console\Output\NullOutput());
+        global $DB;
+        require_once GLPI_ROOT . '/install/itsm_update_213_220.php';
         $DB->insertOrDie('glpi_oidcproviders', ['name' => '_oidc_existing_source', 'issuer' => 'https://existing.example.org',
             'client_id' => 'existing-client', 'client_secret' => \Toolbox::sodiumEncrypt('existing-secret'),
             'button_label' => 'Existing label', 'button_color' => '#001A72', 'button_icon' => 'fa-building']);
@@ -53,7 +51,7 @@ class OidcProvider extends \GLPITestCase
         }
         try {
             $DB->queryOrDie('ALTER TABLE glpi_oidcproviders DROP button_label, DROP button_color, DROP button_icon');
-            update220to221();
+            migrateOidcTo220();
             $after = array_column(iterator_to_array($DB->request('glpi_oidcproviders')), null, 'id');
             foreach ($after as $id => $row) {
                 $this->string($row['button_label'])->isEmpty();
@@ -61,10 +59,10 @@ class OidcProvider extends \GLPITestCase
                 $this->string($row['button_icon'])->isEmpty();
                 $this->array($row)->isEqualTo(array_replace($before[$id], ['button_label' => '', 'button_color' => '', 'button_icon' => '']));
             }
-            update220to221();
+            migrateOidcTo220();
             $this->array(array_column(iterator_to_array($DB->request('glpi_oidcproviders')), null, 'id'))->isIdenticalTo($after);
         } finally {
-            update220to221();
+            migrateOidcTo220();
             foreach ($buttons as $id => $values) {
                 $DB->update('glpi_oidcproviders', $values, ['id' => $id]);
             }
@@ -74,10 +72,8 @@ class OidcProvider extends \GLPITestCase
 
     public function testLegacyMigrationIsResumable()
     {
-        global $DB, $migration;
-        require_once GLPI_ROOT . '/install/itsm_update_220_221.php';
-        $migration = new \Migration(ITSM_SCHEMA_VERSION);
-        $migration->setOutputHandler(new \Symfony\Component\Console\Output\NullOutput());
+        global $DB;
+        require_once GLPI_ROOT . '/install/itsm_update_213_220.php';
         $tables = ['glpi_oidcproviders', 'glpi_oidcmappings', 'glpi_oidcidentities', 'glpi_oidcgroupusers'];
         $snapshots = [];
         foreach ($tables as $table) {
@@ -102,7 +98,7 @@ class OidcProvider extends \GLPITestCase
                 $DB->insert('glpi_oidc_mapping', ['id' => 0, 'name' => '/legacy~login', 'given_name' => 'given_name', 'email' => 'email', 'group' => 'groups']);
                 $userId = getItemByTypeName('User', TU_USER, true);
                 $DB->insert('glpi_oidc_users', ['id' => 1, 'user_id' => $userId, 'update' => 0]);
-                update220to221();
+                migrateOidcTo220();
                 $this->boolean($DB->tableExists('glpi_oidc_config', false))->isFalse();
                 $this->boolean($DB->tableExists('glpi_oidc_users', false))->isFalse();
                 $sources = \OidcProvider::all();
@@ -126,7 +122,7 @@ class OidcProvider extends \GLPITestCase
                 // Recover a retry after the provider transaction committed but before the old table was dropped.
                 $DB->queryOrDie('CREATE TABLE glpi_oidc_config (id int PRIMARY KEY) ENGINE=InnoDB');
                 $DB->insertOrDie('glpi_oidc_config', ['id' => 0]);
-                update220to221();
+                migrateOidcTo220();
                 $this->boolean($DB->tableExists('glpi_oidc_config', false))->isFalse();
                 $again = \OidcProvider::load($provider['id']);
                 $this->string($again['client_secret'])->isIdenticalTo($provider['client_secret']);

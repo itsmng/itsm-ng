@@ -681,11 +681,6 @@ class Update extends CommonGLPI
                 update213to220();
 
                 // no break
-            case "2.2.0":
-                include_once "{$updir}itsm_update_220_221.php";
-                update220to221();
-
-                // no break
             case ITSM_VERSION:
             case ITSM_SCHEMA_VERSION:
                 break;
