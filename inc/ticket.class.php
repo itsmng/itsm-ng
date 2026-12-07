@@ -4233,7 +4233,7 @@ class Ticket extends CommonITILObject
         if (!$tt->isHiddenField('_users_id_observer') || $tt->isPredefinedField('_users_id_observer')) {
             ob_start();
             $this->renderITILActorPanels(0, $this->getHelpdeskWatcherOptions($options, $tt), $tt, true);
-            $mainInputs[] = [
+            $mainInputs[''] = [
                 'content' => ob_get_clean(),
                 'col_lg' => 12,
                 'col_md' => 12,
