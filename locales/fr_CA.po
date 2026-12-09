@@ -25144,6 +25144,41 @@ msgstr "Approbateur"
 msgid "Group users"
 msgstr "Arborescence des groupes"
 
+msgid "Pending"
+msgstr "En attente"
+
+#: templates/table.twig
+msgid "Selected columns"
+msgstr "Colonnes sélectionnées"
+
+#: templates/table.twig
+msgid "Showing %1 of %2 entries"
+msgstr "Affichage de %1 éléments sur %2"
+
+#: templates/table.twig
+msgid "Showing %1 to %2 of %3 entries"
+msgstr "Affichage des éléments %1 à %2 sur %3"
+
+#: templates/table.twig
+msgid "No matching records found"
+msgstr "Aucun résultat trouvé"
+
+#: templates/table.twig
+msgid "Page %1"
+msgstr "Page %1"
+
+#: templates/table.twig
+msgid "Select row"
+msgstr "Sélectionner la ligne"
+
+#: templates/macros/inputs/richtextarea.twig
+msgid "File upload failed"
+msgstr "Le téléversement du fichier a échoué"
+
+#: templates/macros/inputs/richtextarea.twig
+msgid "Please wait for image uploads to finish before submitting."
+msgstr "Attendez la fin du téléversement des images avant d’envoyer le formulaire."
+
 #~ msgid "Use GLPI"
 #~ msgstr "Utiliser ITSM-NG"
 

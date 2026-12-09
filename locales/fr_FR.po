@@ -25286,6 +25286,22 @@ msgstr "Aucun résultat trouvé"
 msgid "Link accounts with other auth sources"
 msgstr "Lier les comptes à d'autres sources d'authentification"
 
+#: templates/table.twig
+msgid "Page %1"
+msgstr "Page %1"
+
+#: templates/table.twig
+msgid "Select row"
+msgstr "Sélectionner la ligne"
+
+#: templates/macros/inputs/richtextarea.twig
+msgid "File upload failed"
+msgstr "Le téléversement du fichier a échoué"
+
+#: templates/macros/inputs/richtextarea.twig
+msgid "Please wait for image uploads to finish before submitting."
+msgstr "Attendez la fin du téléversement des images avant d’envoyer le formulaire."
+
 #~ msgid ""
 #~ "No time zones are available. Please check your database configuration."
 #~ msgstr ""

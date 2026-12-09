@@ -15,6 +15,8 @@
   $(function() {
     const editorId = '{{ editor_id }}';
     const fieldName = '{{ field_name }}';
+    const uploadFailed = {{ 'File upload failed'|trans|json_encode|raw }};
+    const pendingUpload = {{ 'Please wait for image uploads to finish before submitting.'|trans|json_encode|raw }};
     const uploadUrl = '{{ root_doc }}/ajax/v2/richtext_image_upload.php';
     const uploadStore = new Map();
     const uploadsContainer = document.getElementById(editorId + '_uploads');
@@ -111,12 +113,12 @@
               });
             },
             error: xhr => {
-              let message = xhr.responseText || xhr.statusText || 'Upload failed';
+              let message = uploadFailed;
               try {
                 const payload = JSON.parse(xhr.responseText);
                 message = payload.message || payload.error || message;
               } catch (e) {
-                // Keep raw response text when JSON parsing is not possible.
+                // Keep the localized fallback when the response is not JSON.
               }
               reject(message);
             }
@@ -192,9 +194,12 @@
     if (typeof window[editorId] !== 'undefined' && window[editorId].config) {
         return;
     }
+    const source = document.getElementById(editorId);
+    const uiLanguage = Object.keys(window.CKEDITOR_TRANSLATIONS || {})[0] || 'en';
     ClassicEditor
-      .create(document.getElementById(editorId), {
+      .create(source, {
         licenseKey: 'GPL',
+        language: { ui: uiLanguage, content: source.lang || uiLanguage },
         plugins: [
             Essentials, Bold, Italic, FontColor, FontBackgroundColor,
             BlockQuote, Heading, Link,
@@ -242,7 +247,7 @@
 
             if (hasPendingUpload) {
               event.preventDefault();
-              alert('Please wait for image uploads to finish before submitting.');
+              alert(pendingUpload);
               return;
             }
 

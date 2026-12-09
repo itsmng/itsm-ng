@@ -49,6 +49,20 @@ import { batch, signal } from '@preact/signals';
             stateKey: String(rawConfig.stateKey || rawConfig.itemtype || rawConfig.id),
             itemtype: rawConfig.itemtype || '',
             columns,
+            labels: rawConfig.labels || {
+                actions: window.__('Actions'),
+                columns: window.__('Selected columns'),
+                checkAll: window.__('Check all'),
+                pageSize: window.__('Page size'),
+                previousPage: window.__('Previous'),
+                nextPage: window.__('Next'),
+                page: window.__('Page %1'),
+                pages: window.__('Pages'),
+                selectRow: window.__('Select row'),
+                showing: window.__('Showing %1 of %2 entries'),
+                showingRange: window.__('Showing %1 to %2 of %3 entries'),
+                noMatches: window.__('No matching records found'),
+            },
             dataSource: {
                 type: isRemote ? 'remote' : 'local',
                 url: isRemote ? dataSource.url : null,
@@ -101,6 +115,10 @@ import { batch, signal } from '@preact/signals';
             return;
         }
         wrapperElement.dataset.tableInitialized = 'true';
+
+        const labels = config.labels;
+        const formatLabel = (label, ...values) =>
+            label.replace(/%([1-9])/g, (match, index) => values[index - 1] ?? match);
 
         const fieldsArray = config.columns.map(column => [String(column.id), column.label]);
         const fields = Object.fromEntries(fieldsArray);
@@ -358,6 +376,7 @@ import { batch, signal } from '@preact/signals';
                         type="radio"
                         name={`row-select-${config.id}`}
                         class="row-select"
+                        aria-label={labels.selectRow}
                         data-row-id={info.row.id}
                     />
                 ),
@@ -368,6 +387,7 @@ import { batch, signal } from '@preact/signals';
                 header: () => (
                     <input
                         type="checkbox"
+                        aria-label={labels.checkAll}
                         data-select-all-table={config.id}
                         checked={areAllVisibleRowsSelected()}
                         onChange={handleSelectAll}
@@ -377,6 +397,7 @@ import { batch, signal } from '@preact/signals';
                     <input
                         type="checkbox"
                         class="row-select"
+                        aria-label={labels.selectRow}
                         data-row-id={info.row.id}
                         checked={isRowSelected(info.row)}
                         onChange={handleRowSelection}
@@ -787,6 +808,7 @@ import { batch, signal } from '@preact/signals';
                         <button
                             class="btn btn-secondary dropdown-toggle"
                             type="button"
+                            aria-label={labels.pageSize}
                             data-bs-toggle="dropdown"
                         >
                             {currentPageSize}
@@ -814,7 +836,7 @@ import { batch, signal } from '@preact/signals';
                 <div class="fixed-table-pagination">
                     <div class="float-left pagination-detail">
                         <span class="pagination-info">
-                            {window.__('Showing %1 of %2 entries', 'glpi', Math.min(totalRows, currentPageSize), totalRows)}
+                            {formatLabel(labels.showing, Math.min(totalRows, currentPageSize), totalRows)}
                         </span>
                         {renderPageSizeDropdown()}
                     </div>
@@ -864,18 +886,18 @@ import { batch, signal } from '@preact/signals';
                 <div class="fixed-table-pagination">
                     <div class="float-left pagination-detail">
                         <span class="pagination-info">
-                            {window.__('Showing %1 to %2 of %3 entries', 'glpi', startRow, endRow, totalRows)}
+                            {formatLabel(labels.showingRange, startRow, endRow, totalRows)}
                         </span>
                         {renderPageSizeDropdown()}
                     </div>
                     <div class="float-right pagination">
-                        <ul class="pagination">
+                        <ul class="pagination" aria-label={labels.pages}>
                             <li
                                 class={'page-item page-pre ' + (!table.getCanPreviousPage() ? 'disabled' : '')}
                                 onClick={table.getCanPreviousPage() ? () => table.previousPage() : null}
                                 style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
                             >
-                                <a class="page-link" aria-label="previous page" style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">‹</a>
+                                <a class="page-link" aria-label={labels.previousPage} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">‹</a>
                             </li>
                             {pages.map(page => {
                                 if (page === '...') {
@@ -891,7 +913,7 @@ import { batch, signal } from '@preact/signals';
                                         onClick={() => table.setPageIndex(page - 1)}
                                         style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
                                     >
-                                        <a class="page-link" aria-label={'to page ' + page} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">{page}</a>
+                                        <a class="page-link" aria-label={formatLabel(labels.page, page)} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">{page}</a>
                                     </li>
                                 );
                             })}
@@ -900,7 +922,7 @@ import { batch, signal } from '@preact/signals';
                                 onClick={table.getCanNextPage() ? () => table.nextPage() : null}
                                 style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
                             >
-                                <a class="page-link" aria-label="next page" style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">›</a>
+                                <a class="page-link" aria-label={labels.nextPage} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">›</a>
                             </li>
                         </ul>
                     </div>
@@ -921,10 +943,10 @@ import { batch, signal } from '@preact/signals';
                                 <button
                                     type="button"
                                     class="btn btn-secondary"
-                                    aria-label="Actions"
+                                    aria-label={labels.actions}
                                     onClick={openMassiveAction}
                                 >
-                                    <i class="fas fa-hammer" title="Actions"></i>
+                                    <i class="fas fa-hammer" title={labels.actions}></i>
                                 </button>
                             )}
                             {columnEdit && (
@@ -946,8 +968,8 @@ import { batch, signal } from '@preact/signals';
                                 type="search"
                                 class="form-control search-input"
                                 value={table.getState().globalFilter || ''}
-                                placeholder={__(config.search.placeholder)}
-                                aria-label={__(config.search.placeholder)}
+                                placeholder={config.search.placeholder}
+                                aria-label={config.search.placeholder}
                                 onInput={(event) => table.setGlobalFilter(event.target.value)}
                             />
                         </div>
@@ -970,6 +992,7 @@ import { batch, signal } from '@preact/signals';
                                     class="btn btn-secondary dropdown-toggle"
                                     data-bs-toggle="dropdown"
                                     aria-haspopup="true"
+                                    aria-label={labels.columns}
                                 >
                                     <i class="bi fas fa-columns"></i> <span class="caret"></span>
                                 </button>
@@ -982,7 +1005,7 @@ import { batch, signal } from '@preact/signals';
                                             data-action="toggle-all-columns"
                                             onChange={toggleAllColumns}
                                         />
-                                        Toggle All
+                                        {labels.checkAll}
                                     </label>
                                     <div class="dropdown-divider"></div>
                                     {visibleColumns.map(column => (
@@ -1058,7 +1081,7 @@ import { batch, signal } from '@preact/signals';
                                 <tbody class="table-light">
                                     <tr class="no-records-found">
                                         <td colspan={table.getAllColumns().length}>
-                                            {window.__('No matching records found')}
+                                            {labels.noMatches}
                                         </td>
                                     </tr>
                                 </tbody>

@@ -1597,6 +1597,20 @@ class Html
         // AJAX library
         echo Html::script('public/lib/base.js');
         echo Html::script("node_modules/ckeditor5/dist/browser/ckeditor5.umd.js");
+        $locale = strtolower(str_replace('_', '-', $_SESSION['glpilanguage'] ?? 'en_US'));
+        $base_locale = explode('-', $locale)[0];
+        $configured_locale = strtolower($CFG_GLPI['languages'][$_SESSION['glpilanguage'] ?? 'en_US'][2] ?? $base_locale);
+        foreach (array_unique([$locale, $base_locale, $configured_locale]) as $editor_locale) {
+            if ($editor_locale === 'en') {
+                break;
+            }
+            $asset = "node_modules/ckeditor5/dist/translations/$editor_locale.umd.js";
+            if (is_file(GLPI_ROOT . '/' . $asset)) {
+                echo Html::script($asset);
+                break;
+            }
+        }
+
 
         // Locales
         $locales_domains = ['glpi' => ITSM_VERSION]; // base domain

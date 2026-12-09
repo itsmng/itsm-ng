@@ -8,6 +8,20 @@
 {% set has_radio_selection = radio is defined and radio %}
 {% set table_itemtype = itemtype is defined ? itemtype : '' %}
 {% set table_state_key = state_key is defined ? state_key : (table_itemtype ? table_itemtype : id) %}
+{% set labels = {
+    actions: 'Actions'|trans,
+    columns: 'Selected columns'|trans,
+    checkAll: 'Check all'|trans,
+    pageSize: 'Page size'|trans,
+    previousPage: 'Previous'|trans,
+    nextPage: 'Next'|trans,
+    page: 'Page %1'|trans,
+    pages: 'Pages'|trans,
+    selectRow: 'Select row'|trans,
+    showing: 'Showing %1 of %2 entries'|trans,
+    showingRange: 'Showing %1 to %2 of %3 entries'|trans,
+    noMatches: 'No matching records found'|trans
+} %}
 {% set toolbar_enabled = not (minimal is defined and minimal) and not (noToolBar is defined and noToolBar) %}
 
 <div
@@ -23,6 +37,7 @@
 <script type="application/json" id="{{ config_id|e('html_attr') }}">
 {
     "id": {{ id|json_encode|raw }},
+    "labels": {{ labels|json_encode|raw }},
     "stateKey": {{ table_state_key|json_encode|raw }},
     "itemtype": {{ table_itemtype|json_encode|raw }},
     "columns": [
@@ -66,7 +81,7 @@
     },
     "search": {
         "enabled": {{ search is defined and search ? "true" : "false" }},
-        "placeholder": {{ search_placeholder is defined ? search_placeholder|json_encode|raw : "Search"|json_encode|raw }}
+        "placeholder": {{ search_placeholder is defined ? search_placeholder|json_encode|raw : "Search"|trans|json_encode|raw }}
     }
 }
 </script>
