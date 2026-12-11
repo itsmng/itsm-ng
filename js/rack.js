@@ -107,8 +107,7 @@ var initRack = function() {
       x_before_drag = Number(node.x);
       y_before_drag = Number(node.y);
 
-      // disable qtip
-      element.qtip('hide', true);
+      window.bootstrap?.Tooltip.getInstance(element[0])?.hide();
     })
     .on('click', '.grid-stack-item', function(event) {
       var element = $(event.target);
@@ -125,7 +124,7 @@ var initRack = function() {
 
     // append cells for adding new items
     $('.racks_add').append(
-      '<div class="cell_add"><span class="tipcontent">'+grid_rack_add_tip+'</span></div>'
+      '<div class="cell_add" data-itsm-tooltip data-bs-placement="right"><span class="tipcontent" data-itsm-tooltip-content>'+grid_rack_add_tip+'</span></div>'
     );
   }
 

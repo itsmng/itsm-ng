@@ -8865,10 +8865,7 @@ abstract class CommonITILObject extends CommonDBTM
                         echo $user->getLink() . "&nbsp;";
                         echo Html::showToolTip(
                             $userdata["comment"],
-                            [
-                                'hover' => true,
-                                'link' => Session::getCurrentInterface() != 'helpdesk' ? $userdata['link'] : '',
-                            ]
+                            Session::getCurrentInterface() != 'helpdesk' ? ['link' => $userdata['link']] : []
                         );
                     }
                     echo "</span>";
@@ -9129,7 +9126,7 @@ abstract class CommonITILObject extends CommonDBTM
             if ($item['type'] == 'Solution' && $item_i['status'] != CommonITILValidation::WAITING && $item_i['status'] != CommonITILValidation::NONE) {
                 echo "<div class='users_id_approval' id='users_id_approval_" . $item_i['users_id_approval'] . "'>";
                 $user->getFromDB($item_i['users_id_approval']);
-                $userdata = getUserName($item_i['users_id_editor'], 2);
+                $userdata = getUserName($item_i['users_id_approval'], 2);
                 $message = __('%1$s on %2$s by %3$s');
                 $action = $item_i['status'] == CommonITILValidation::ACCEPTED ? __('Accepted') : __('Refused');
                 echo sprintf(
@@ -9187,8 +9184,7 @@ abstract class CommonITILObject extends CommonDBTM
                     echo "&nbsp;";
                     echo Html::showToolTip(
                         sprintf(__('File size: %s'), Toolbox::getSize(filesize(GLPI_DOC_DIR . "/" . $item_i['filepath']))) . '<br>'
-                        . sprintf(__('MIME type: %s'), $item_i['mime']),
-                        ['hover' => true]
+                        . sprintf(__('MIME type: %s'), $item_i['mime'])
                     );
                 }
                 echo "<span class='buttons'>";
@@ -9260,10 +9256,7 @@ abstract class CommonITILObject extends CommonDBTM
             $reqdata = getUserName($user->getID(), 2);
             echo Html::showToolTip(
                 $reqdata["comment"],
-                [
-                    'hover' => true,
-                    'link' => Session::getCurrentInterface() != 'helpdesk' ? $reqdata['link'] : '',
-                ]
+                Session::getCurrentInterface() != 'helpdesk' ? ['link' => $reqdata['link']] : []
             );
         } else {
             echo _n('Requester', 'Requesters', count($requesters));

@@ -31,7 +31,13 @@ class PlanningCalendar {
 
     GLPIPlanning.dom_id = "planning" + options.rand;
     let loaded = false;
-    let disable_qtip = false;
+    let disableTooltip = false;
+    const planningElement = document.getElementById(GLPIPlanning.dom_id);
+    const hideEventTooltips = () => {
+      planningElement.querySelectorAll("[data-itsm-tooltip]").forEach(trigger => {
+        window.bootstrap?.Tooltip.getInstance(trigger)?.hide();
+      });
+    };
     let disable_edit = false;
 
     // manage visible resources
@@ -47,7 +53,7 @@ class PlanningCalendar {
         .width("98%");
     }
 
-    this.calendar = new FullCalendar.Calendar(document.getElementById(GLPIPlanning.dom_id), {
+    this.calendar = new FullCalendar.Calendar(planningElement, {
       plugins: options.plugins,
       height: options.height,
       timeZone: "UTC",
@@ -219,45 +225,21 @@ class PlanningCalendar {
           element.addClass(added_classes);
         }
 
-        // add tooltip to event
-        if (!disable_qtip) {
-          // detect ideal position
-          const qtip_position = {
-            target: "mouse",
-            adjust: {
-              mouse: false,
-            },
-            viewport: $(window),
-          };
-          if (view.type.indexOf("list") >= 0) {
-            // on central, we want the tooltip on the anchor
-            // because the event is 100% width and so tooltip will be too much on the right.
-            qtip_position.target = element.find("a");
+        if (extProps.tooltip && event.rendering !== "background") {
+          const trigger = view.type.indexOf("list") >= 0 ? info.el.querySelector("a") ?? info.el : info.el;
+          const source = document.createElement("template");
+          source.dataset.itsmTooltipContent = "";
+          source.innerHTML = extProps.tooltip;
+          trigger.append(source);
+          trigger.dataset.itsmTooltip = "";
+          if (!trigger.hasAttribute("tabindex")) {
+            trigger.tabIndex = 0;
           }
-
-          // show tooltips
-          //          element.qtip({
-          //            position: qtip_position,
-          //            content: tooltip,
-          //            style: {
-          //              classes: "qtip-shadow qtip-bootstrap",
-          //            },
-          //            show: {
-          //              solo: true,
-          //              delay: 100,
-          //            },
-          //            hide: {
-          //              fixed: true,
-          //              delay: 100,
-          //            },
-          //            events: {
-          //              show: function (event) {
-          //                if (!window_focused) {
-          //                  event.preventDefault();
-          //                }
-          //              },
-          //            },
-          //          });
+          trigger.addEventListener("show.bs.tooltip", event => {
+            if (disableTooltip) {
+              event.preventDefault();
+            }
+          });
         }
 
         // context menu
@@ -504,21 +486,24 @@ class PlanningCalendar {
       },
       eventResizeStart: function () {
         disable_edit = true;
-        disable_qtip = true;
+        disableTooltip = true;
+        hideEventTooltips();
       },
       eventResizeStop: function () {
         setTimeout(function () {
           disable_edit = false;
-          disable_qtip = false;
+          disableTooltip = false;
         }, 300);
       },
       eventDragStart: function () {
-        disable_qtip = true;
+        disableTooltip = true;
+        hideEventTooltips();
+      },
+      eventDragStop: function () {
+        disableTooltip = false;
       },
       // event was moved (internal element)
       eventDrop: function (info) {
-        disable_qtip = false;
-
         const event = info.event;
         const exprops = event.extendedProps;
         const is_recurrent = exprops.is_recurrent || false;
@@ -658,14 +643,11 @@ class PlanningCalendar {
       GLPIPlanning.calendar.setOption("locale", loadedLocales[0]);
     }
 
-    $(".planning_on_central a")
-      .mousedown(function () {
-        disable_qtip = true;
-        $(".qtip").hide();
-      })
-      .mouseup(function () {
-        disable_qtip = false;
-      });
+    $(planningElement).on("mousedown", "a", function () {
+      if ($(planningElement).closest(".planning_on_central").length) {
+        hideEventTooltips();
+      }
+    });
 
     //window.calendar = calendar; // Required as object is not accessible by forms callback
     GLPIPlanning.calendar.render();

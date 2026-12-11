@@ -609,6 +609,101 @@ var langSwitch = function(elt) {
 };
 
 $(function() {
+  const Tooltip = window.bootstrap?.Tooltip;
+  if (!Tooltip) {
+    return;
+  }
+
+  const selector = '[data-itsm-tooltip]';
+  const sourceSelector = '[data-itsm-tooltip-for]';
+  Tooltip.getOrCreateInstance(document.body, {
+    selector,
+    html: true,
+    animation: false,
+    customClass: trigger => ['itsm-tooltip', trigger.dataset.bsCustomClass].filter(Boolean).join(' '),
+    title: trigger => {
+      const id = trigger.dataset.itsmTooltip;
+      const source = id
+        ? document.getElementById(id)
+        : trigger.querySelector('[data-itsm-tooltip-content]');
+      return source?.innerHTML ?? '';
+    },
+    container: document.body
+  });
+
+  const boundTargets = new WeakMap();
+  const bindTooltip = source => {
+    const targetId = source.dataset.itsmTooltipFor;
+    if (!targetId || boundTargets.has(source)) {
+      return;
+    }
+
+    const sibling = source.previousElementSibling;
+    const target = source.closest('#' + CSS.escape(targetId))
+      ?? (sibling?.id === targetId ? sibling : document.getElementById(targetId));
+    if (!target) {
+      return;
+    }
+
+    const addedTabIndex = target.tabIndex < 0 && !target.hasAttribute('tabindex');
+    boundTargets.set(source, { target, addedTabIndex });
+    target.dataset.itsmTooltip = source.id;
+    if (addedTabIndex) {
+      target.tabIndex = 0;
+    }
+  };
+  document.querySelectorAll(sourceSelector).forEach(bindTooltip);
+
+  const disposeTooltip = trigger => {
+    const tooltip = Tooltip.getInstance(trigger);
+    tooltip?.hide();
+    tooltip?.dispose();
+  };
+  const unbindTooltip = source => {
+    const binding = boundTargets.get(source);
+    if (!binding) {
+      return;
+    }
+
+    boundTargets.delete(source);
+    const { target, addedTabIndex } = binding;
+    if (target.dataset.itsmTooltip === source.id) {
+      disposeTooltip(target);
+      delete target.dataset.itsmTooltip;
+      if (addedTabIndex && target.tabIndex === 0) {
+        target.removeAttribute('tabindex');
+      }
+    }
+  };
+  const visit = (node, selector, callback) => {
+    if (node.matches(selector)) {
+      callback(node);
+    }
+    node.querySelectorAll(selector).forEach(callback);
+  };
+
+  // Rows, calendar events and tabs can all be replaced after the initial page load.
+  new MutationObserver(records => {
+    for (const { removedNodes } of records) {
+      for (const node of removedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE || node.isConnected) {
+          continue;
+        }
+        visit(node, sourceSelector, unbindTooltip);
+        visit(node, selector, disposeTooltip);
+      }
+    }
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) {
+          visit(node, sourceSelector, bindTooltip);
+        }
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+});
+
+$(function() {
   if ($('html').hasClass('loginpage')) {
     return;
   }

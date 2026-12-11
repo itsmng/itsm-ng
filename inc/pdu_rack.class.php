@@ -547,30 +547,30 @@ JAVASCRIPT;
                         $model_name = $pdu_m->getName();
                     }
 
-                    $tip = "<span class='tipcontent'>";
+                    $tip = "<span class='tipcontent' data-itsm-tooltip-content>";
                     $tip .= "<span>
-                        <label>" . _n('Type', 'Types', 1) . ":</label>" .
+                        <strong>" . _n('Type', 'Types', 1) . ":</strong>" .
                              $pdu->getTypeName() . "
                      </span>
                      <span>
-                        <label>" . __('name') . ":</label>" .
+                        <strong>" . __('name') . ":</strong>" .
                              $pdu->getName() . "
                      </span>";
                     if (!empty($pdu->fields['serial'])) {
                         $tip .= "<span>
-                           <label>" . __('serial') . ":</label>" .
+                           <strong>" . __('serial') . ":</strong>" .
                                  $pdu->fields['serial'] . "
                         </span>";
                     }
                     if (!empty($pdu->fields['otherserial'])) {
                         $tip .= "<span>
-                           <label>" . __('Inventory number') . ":</label>" .
+                           <strong>" . __('Inventory number') . ":</strong>" .
                                  $pdu->fields['otherserial'] . "
                         </span>";
                     }
                     if (!empty($model_name)) {
                         $tip .= "<span>
-                           <label>" . __('model') . ":</label>
+                           <strong>" . __('model') . ":</strong>
                            $model_name
                         </span>";
                     }
@@ -591,6 +591,7 @@ JAVASCRIPT;
                     }
 
                     echo "<div class='grid-stack-item $picture_c'
+                       data-itsm-tooltip data-bs-placement='right' data-bs-custom-class='rack_tipcontent'
                        id='item_$item_rand'
                        gs-id='{$current['id']}'
                        gs-h='$height' gs-width='1'

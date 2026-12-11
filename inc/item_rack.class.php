@@ -770,41 +770,41 @@ JAVASCRIPT;
                 $img_class = 'with_picture';
             }
 
-            $tip = "<span class='tipcontent'>";
+            $tip = "<span class='tipcontent' data-itsm-tooltip-content>";
             $tip .= "<span>
-                  <label>" .
+                  <strong>" .
                      ($rear
                         ? __("asset rear side")
                         : __("asset front side")) . "
-                  </label>
+                  </strong>
                </span>";
             if (!empty($typename)) {
                 $tip .= "<span>
-                     <label>" . _n('Type', 'Types', 1) . ":</label>
+                     <strong>" . _n('Type', 'Types', 1) . ":</strong>
                      $typename
                   </span>";
             }
             if (!empty($name)) {
                 $tip .= "<span>
-                     <label>" . __('name') . ":</label>
+                     <strong>" . __('name') . ":</strong>
                      $name
                   </span>";
             }
             if (!empty($serial)) {
                 $tip .= "<span>
-                     <label>" . __('serial') . ":</label>
+                     <strong>" . __('serial') . ":</strong>
                      $serial
                   </span>";
             }
             if (!empty($otherserial)) {
                 $tip .= "<span>
-                     <label>" . __('Inventory number') . ":</label>
+                     <strong>" . __('Inventory number') . ":</strong>
                      $otherserial
                   </span>";
             }
             if (!empty($model)) {
                 $tip .= "<span>
-                     <label>" . __('model') . ":</label>
+                     <strong>" . __('model') . ":</strong>
                      $model
                   </span>";
             }
@@ -814,6 +814,7 @@ JAVASCRIPT;
             $readonly_attr = $readonly ? 'gs-no-move="true"' : '';
             return "
          <div class='grid-stack-item $back_class $half_class $reserved_cl $img_class'
+               data-itsm-tooltip data-bs-placement='right' data-bs-custom-class='rack_tipcontent'
                gs-width='{$gs_item['width']}' gs-h='{$gs_item['height']}'
                gs-x='{$gs_item['x']}' gs-y='{$gs_item['y']}'
                gs-id='{$gs_item['id']}' {$readonly_attr}

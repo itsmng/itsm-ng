@@ -2075,7 +2075,6 @@ JAVASCRIPT
         echo Html::script("public/build/table.js", [
             'version' => ITSM_VERSION . '-' . filemtime(GLPI_ROOT . '/public/build/table.js'),
         ]);
-        echo Html::script("vendor/twbs/bootstrap/dist/js/bootstrap.bundle.min.js");
         echo Html::script("node_modules/select2/dist/js/select2.min.js");
         echo Html::script("node_modules/tableexport.jquery.plugin/tableExport.min.js");
         echo Html::script("vendor/wenzhixin/bootstrap-table/dist/bootstrap-table.min.js");
@@ -3949,7 +3948,6 @@ JS;
      *   - img : string / url of a specific img to use
      *   - display : boolean / display the item : false return the datas
      *   - autoclose : boolean / autoclose the item : default true (false permit to scroll)
-     *   - hover : boolean / show a Bootstrap tooltip on hover and focus for generated icons
      *
      * @return void|string
      *    void if option display=true
@@ -3969,7 +3967,6 @@ JS;
         $param['display']    = true;
         $param['autoclose']  = true;
         $param['onclick']    = false;
-        $param['hover']      = false;
 
         if (is_array($options) && count($options)) {
             foreach ($options as $key => $val) {
@@ -3992,11 +3989,14 @@ JS;
             && empty($param['applyto'])
             && empty($param['link'])
             && !isset($param['img']);
-        $hover_tooltip = $param['hover']
-            && !$param['onclick']
-            && empty($param['applyto'])
-            && !isset($param['img']);
-        $tooltip_label = $hover_tooltip ? " aria-label='" . __s('Information') . "'" : '';
+        $applyto = $param['applyto'];
+        $dynamic_content = !empty($param['contentid']);
+        $param['contentid'] = $param['contentid'] ?: "contenttooltip$rand";
+        $content_id = htmlspecialchars($param['contentid'], ENT_QUOTES);
+        $tooltip_attributes = '';
+        if (!$native_popover && empty($applyto)) {
+            $tooltip_attributes = " data-itsm-tooltip='$content_id' aria-label='" . __s('Information') . "'";
+        }
 
         if (empty($param['applyto'])) {
             if (!empty($param['link'])) {
@@ -4010,64 +4010,45 @@ JS;
                 if (!empty($param['popup'])) {
                     $out .= " onClick=\"" . Html::jsGetElementbyID('tooltippopup' . $rand) . ".dialog('open'); return false;\" ";
                 }
-                $out .= $tooltip_label . '>';
+                $out .= $tooltip_attributes . '>';
             }
             if ($native_popover) {
-                if (empty($param['contentid'])) {
-                    $param['contentid'] = "contenttooltip$rand";
-                }
                 $out .= "<button type='button' id='tooltip$rand' "
                     . "class='fas {$param['awesome-class']} pointer' "
                     . "style='appearance: none; padding: 0; border: 0; background: none; "
                     . "color: inherit; line-height: inherit; anchor-name: --tooltip$rand' "
-                    . "popovertarget='" . $param['contentid'] . "' "
+                    . "popovertarget='$content_id' "
                     . "aria-label='" . htmlspecialchars(__('Show full content'), ENT_QUOTES) . "'></button>";
             } elseif (isset($param['img'])) {
                 //for compatibility. Use fontawesome instead.
-                $out .= "<img id='tooltip$rand' src='" . $param['img'] . "' class='pointer'>";
+                $focus = empty($param['link']) ? " tabindex='0'$tooltip_attributes" : '';
+                $out .= "<img id='tooltip$rand' src='" . $param['img'] . "' class='pointer'$focus>";
             } else {
-                $focus = $hover_tooltip && empty($param['link']) ? " role='img' tabindex='0'$tooltip_label" : '';
+                $focus = empty($param['link']) ? " role='img' tabindex='0'$tooltip_attributes" : '';
                 $out .= "<span id='tooltip$rand' class='fas {$param['awesome-class']} pointer'$focus></span>";
             }
 
             if (!empty($param['link'])) {
                 $out .= "</a>";
             }
-
-            $param['applyto'] = "tooltip$rand";
-        }
-
-        if (empty($param['contentid'])) {
-            $param['contentid'] = "content" . $param['applyto'];
         }
 
         if ($native_popover) {
-            $out .= "<div id='" . $param['contentid']
-                . "' class='qtip-shadow qtip-bootstrap' "
+            $out .= "<div id='$content_id' class='qtip-shadow qtip-bootstrap' "
                 . "style='position-anchor: --tooltip$rand; position-area: top span-right; "
                 . "inset-block: auto 0; inset-inline: 0 auto; width: max-content; "
                 . "max-width: 380px; max-height: calc(100vh - 12px); margin: 0 0 6px; "
                 . "padding: 9px 14px; overflow: auto; "
                 . "position-try-fallbacks: flip-block' "
                 . "popover>$content</div>";
-        } elseif ($hover_tooltip) {
-            $content_id = htmlspecialchars($param['contentid'], ENT_QUOTES);
-            $out .= "<template id='$content_id'>$content</template>";
-            $content_id_js = json_encode($param['contentid'], JSON_HEX_TAG);
-            $out .= Html::scriptBlock(<<<JS
-                $(function () {
-                    const icon = document.getElementById('tooltip$rand');
-                    if (icon) {
-                        bootstrap.Tooltip.getOrCreateInstance(icon.closest('a') || icon, {
-                            html: true,
-                            title: () => document.getElementById($content_id_js).innerHTML,
-                            container: document.body
-                        });
-                    }
-                });
-                JS);
         } else {
-            $out .= "<div id='" . $param['contentid'] . "' class='invisible'>$content</div>";
+            $target = empty($applyto) ? '' : " data-itsm-tooltip-for='" . htmlspecialchars($applyto, ENT_QUOTES) . "'";
+            // Dropdowns update the contents of the explicitly named element through AJAX.
+            if ($dynamic_content) {
+                $out .= "<div id='$content_id' class='invisible'$target>$content</div>";
+            } else {
+                $out .= "<template id='$content_id'$target>$content</template>";
+            }
         }
         if (!empty($param['popup'])) {
             $out .= Ajax::createIframeModalWindow(
@@ -7008,8 +6989,8 @@ JAVASCRIPT;
         // transfer core variables to javascript side
         echo self::getCoreVariablesForJavascript(Session::getLoginUserID() !== false);
 
-        // Some Javascript-Functions which we may need later
-        echo Html::script('js/common.js');
+        echo Html::script('vendor/twbs/bootstrap/dist/js/bootstrap.bundle.min.js');
+        echo Html::script('js/common.js', ['version' => ITSM_VERSION . '-' . filemtime(GLPI_ROOT . '/js/common.js')]);
         self::redefineAlert();
         self::redefineConfirm();
 

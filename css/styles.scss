@@ -6265,13 +6265,16 @@ ul.indexes {
    display: none;
 }
 
+.itsm-tooltip {
+   pointer-events: none;
+}
+
 .rack_tipcontent {
    span {
       display: block;
    }
 
-   label {
-      font-weight: bold;
+   strong {
       margin-right: 3px;
    }
 }

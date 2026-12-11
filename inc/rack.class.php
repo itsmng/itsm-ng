@@ -776,7 +776,7 @@ class Rack extends CommonDBTM
          for (var y = 1; y <= $rows; y++) {
             for (var x = 1; x <= $cols; x++) {
                $('.racks_add')
-                  .append('<div class=\"cell_add\" data-x='+x+' data-y='+y+'><span class="tipcontent">{$rack_add_tip}</span></div>');
+                  .append('<div class=\"cell_add\" data-x='+x+' data-y='+y+' data-itsm-tooltip data-bs-placement="right"><span class="tipcontent" data-itsm-tooltip-content>{$rack_add_tip}</span></div>');
             }
          }
 
@@ -819,8 +819,7 @@ class Rack extends CommonDBTM
                x_before_drag = Number(node.x);
                y_before_drag = Number(node.y);
 
-               // disable qtip
-               element.qtip('hide', true);
+               window.bootstrap?.Tooltip.getInstance(element[0])?.hide();
             })
             .on('click', function(event, ui) {
                var grid    = this;
@@ -858,23 +857,6 @@ class Rack extends CommonDBTM
             }
          });
 
-         $('#viewgraph .cell_add, #viewgraph .grid-stack-item').each(function() {
-            var tipcontent = $(this).find('.tipcontent');
-            if (tipcontent.length) {
-               $(this).qtip({
-                  position: {
-                     my: 'left center',
-                     at: 'right center',
-                  },
-                  content: {
-                     text: tipcontent
-                  },
-                  style: {
-                     classes: 'qtip-shadow qtip-bootstrap rack_tipcontent'
-                  }
-               });
-            }
-         });
       });
 JAVASCRIPT;
 
@@ -1076,6 +1058,7 @@ JAVASCRIPT;
         $bgcolor = $rack->getField('bgcolor');
         $fgcolor = Html::getInvertedColor($bgcolor);
         return "<div class='grid-stack-item room_orientation_" . $cell['room_orientation'] . "'
+                  data-itsm-tooltip data-bs-placement='right' data-bs-custom-class='rack_tipcontent'
                   gs-id='" . $cell['id'] . "'
                   gs-h='1'
                   gs-w='1'
@@ -1087,17 +1070,17 @@ JAVASCRIPT;
                <a href='" . $rack->getLinkURL() . "'
                   style='color: $fgcolor'>" .
                     $cell['name'] . "</a>
-               <span class='tipcontent'>
+               <span class='tipcontent' data-itsm-tooltip-content>
                   <span>
-                     <label>" . __('name') . ":</label>" .
+                     <strong>" . __('name') . ":</strong>" .
                        $cell['name'] . "
                   </span>
                   <span>
-                     <label>" . __('serial') . ":</label>" .
+                     <strong>" . __('serial') . ":</strong>" .
                        $cell['serial'] . "
                   </span>
                   <span>
-                     <label>" . __('Inventory number') . ":</label>" .
+                     <strong>" . __('Inventory number') . ":</strong>" .
                        $cell['otherserial'] . "
                   </span>
                </span>
