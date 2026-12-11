@@ -247,6 +247,7 @@
                  data-item-type="{{ panel.itemtype }}"
                  data-items-id="{{ panel.itemsId }}"
                  {% if panel.pickerForm is defined %}data-custom-picker{% endif %}
+                 {% if panel.pickerForm.draft is defined %}data-picker-draft="{{ panel.pickerForm.draft|json_encode|e('html_attr') }}"{% endif %}
                  data-root-doc="{{ root_doc }}"
                  data-field-map="{{ panel.fieldMap|json_encode|e('html_attr') }}">
           <div class="itil-actor-card__header">
@@ -342,6 +343,11 @@
                    data-actor-entry
                    data-entry-type="{{ actor.type }}"
                    data-entry-id="{{ actor.id }}"
+                   {% if actor.draftValue is defined %}data-entry-value="{{ actor.draftValue }}"{% endif %}
+                   {% if actor.draftNotification is defined %}
+                     data-draft-notification="{{ actor.draftNotification.value }}"
+                     data-draft-notification-name="{{ actor.draftNotification.name }}"
+                   {% endif %}
                    data-entry-email="{{ actor.alternativeEmail|default('') }}"
                    data-persisted="{{ actor.persisted ? '1' : '0' }}">
                 <div class="itil-actor-row__body">
@@ -420,18 +426,6 @@
 
     root.querySelectorAll('[data-panel-id]').forEach((panel) => {
       const $panel = $(panel);
-      if (panel.hasAttribute('data-custom-picker')) {
-        const $type = $panel.find('[data-role="custom-type-selector"]');
-        const updateFields = () => {
-          $panel.find('[data-picker-type]').each((_, element) => {
-            const enabled = String(element.dataset.pickerType) === String($type.val());
-            $(element).toggleClass('d-none', !enabled).find('input, select, textarea').prop('disabled', !enabled);
-          });
-        };
-        $type.on('change', updateFields);
-        updateFields();
-        return;
-      }
       const role = $panel.data('actor-role');
       const itemtype = $panel.data('item-type');
       const itemsId = parseInt($panel.data('items-id'), 10) || 0;
@@ -444,50 +438,9 @@
       const $emptyState = $panel.find('[data-role="empty-state"]');
       const form = panel.closest('form');
       let nextActorIndex = 0;
-      $list.find('input[type="hidden"]').each((_, input) => {
-        const match = input.name.match(/^_itil_(?:requester|observer|assign)\[(\d+)\]/);
-        if (match) {
-          nextActorIndex = Math.max(nextActorIndex, Number(match[1]) + 1);
-        }
-      });
-
       const updateEmptyState = () => {
         const hasEntries = $list.find('[data-actor-entry]').length > 0;
         $emptyState.toggleClass('d-none', hasEntries);
-      };
-
-      const getCurrentValueField = (spec) => {
-        if (!spec) {
-          return $();
-        }
-
-        return $selectorContainer.find(`[name="${spec.tempValueField}"]`).first();
-      };
-
-      const resetSelector = (selectedType) => {
-        const spec = fieldMap[selectedType];
-        const $valueField = getCurrentValueField(spec);
-        if (!spec || !$valueField.length) {
-          return;
-        }
-
-        const emptyValue = $valueField.find('option[value=""]').length ? '' : '0';
-        $valueField.val(emptyValue).trigger('change');
-
-        const $emailField = $selectorContainer.find(`[name^="${spec.tempEmailFieldPrefix}"]`).first();
-        if ($emailField.length) {
-          $emailField.val('').attr('data-default-email', '');
-        }
-
-        const $notifCheckbox = $selectorContainer.find(`input[type="checkbox"][name^="${spec.tempNotifFieldPrefix}"]`).first();
-        if ($notifCheckbox.length) {
-          $notifCheckbox.prop('checked', String(spec.defaultUseNotification) === '1');
-        }
-
-        const $notifSelect = $selectorContainer.find(`select[name^="${spec.tempNotifFieldPrefix}"]`).first();
-        if ($notifSelect.length) {
-          $notifSelect.val(String(spec.defaultUseNotification));
-        }
       };
 
       const entryKey = (type, id) => {
@@ -501,7 +454,7 @@
           const $element = $(element);
           return entryKey(
             $element.data('entry-type'),
-            $element.data('entry-id')
+            $element.data('entry-value') ?? $element.data('entry-id')
           ) === key;
         }).length > 0;
       };
@@ -512,6 +465,7 @@
           'data-actor-entry': '',
           'data-entry-type': entry.type,
           'data-entry-id': entry.id,
+          'data-entry-value': entry.value,
           'data-entry-email': entry.alternativeEmail || '',
           'data-persisted': entry.persisted ? '1' : '0',
         });
@@ -557,6 +511,122 @@
         });
 
         return $row;
+      };
+
+      if (panel.hasAttribute('data-custom-picker')) {
+        const $type = $panel.find('[data-role="custom-type-selector"]');
+        const updateFields = () => {
+          $panel.find('[data-picker-type]').each((_, element) => {
+            const enabled = String(element.dataset.pickerType) === String($type.val());
+            $(element).toggleClass('d-none', !enabled).find('input, select, textarea').prop('disabled', !enabled);
+          });
+        };
+        $type.on('change', updateFields);
+        updateFields();
+        if (panel.hasAttribute('data-picker-draft')) {
+          const draft = JSON.parse(panel.dataset.pickerDraft);
+          const addNotificationControl = (row, value) => {
+            const select = $('<select>', {class: 'form-select form-select-sm'}).append(
+              $('<option>', {value: '1', text: '{{ 'Yes'|trans|e('js') }}'}),
+              $('<option>', {value: '0', text: '{{ 'No'|trans|e('js') }}'})
+            ).val(value);
+            $('<label>', {class: 'form-label mb-0', text: '{{ 'Email followup'|trans|e('js') }}'})
+              .append(select).prependTo(row.find('.itil-actor-row__actions'));
+            return select;
+          };
+
+          $list.find('[data-draft-notification]').each((_, row) => {
+            const original = row.dataset.draftNotification;
+            const select = addNotificationControl($(row), original);
+            select.on('change', () => {
+              if (select.val() === original) {
+                select.removeAttr('name');
+              } else {
+                select.attr('name', row.dataset.draftNotificationName);
+              }
+            });
+          });
+
+          panel.addEventListener('itil-actor-picker:add', ({detail: {picker, value}}) => {
+            const type = picker.elements.namedItem($type.attr('name'));
+            const selectedType = type.value;
+            const actorValue = value?.value || '0';
+            if (entryExists(selectedType, actorValue)) {
+              return;
+            }
+
+            const typeLabel = type.selectedOptions[0].textContent;
+            const notification = picker.elements.namedItem(draft.notificationField).value;
+            const prefix = `${draft.addField}[${nextActorIndex++}]`;
+            const $row = buildRow({
+              type: selectedType,
+              value: actorValue,
+              icon: draft.icons?.[selectedType] || 'fas fa-user',
+              name: value?.selectedOptions[0]?.textContent.trim() || typeLabel,
+              subtitle: value ? typeLabel : '',
+              pending: true,
+              removable: true,
+              hiddenFields: [
+                {name: `${prefix}[${type.name}]`, value: selectedType},
+                {name: `${prefix}[${draft.valueField}]`, value: actorValue},
+              ],
+            });
+            addNotificationControl($row, notification).attr('name', `${prefix}[${draft.notificationField}]`);
+            $list.prepend($row);
+            updateEmptyState();
+          });
+
+          $panel.on('click', '[data-role="remove-actor"]', function () {
+            const $row = $(this).closest('[data-actor-entry]');
+            if ($row.attr('data-persisted') === '1') {
+              $list.append(createHiddenInput(draft.removeField, $row.attr('data-entry-id')));
+            }
+            $row.remove();
+            updateEmptyState();
+          });
+        }
+        return;
+      }
+
+      $list.find('input[type="hidden"]').each((_, input) => {
+        const match = input.name.match(/^_itil_(?:requester|observer|assign)\[(\d+)\]/);
+        if (match) {
+          nextActorIndex = Math.max(nextActorIndex, Number(match[1]) + 1);
+        }
+      });
+
+      const getCurrentValueField = (spec) => {
+        if (!spec) {
+          return $();
+        }
+
+        return $selectorContainer.find(`[name="${spec.tempValueField}"]`).first();
+      };
+
+      const resetSelector = (selectedType) => {
+        const spec = fieldMap[selectedType];
+        const $valueField = getCurrentValueField(spec);
+        if (!spec || !$valueField.length) {
+          return;
+        }
+
+        const emptyValue = $valueField.find('option[value=""]').length ? '' : '0';
+        $valueField.val(emptyValue).trigger('change');
+
+        const $emailField = $selectorContainer.find(`[name^="${spec.tempEmailFieldPrefix}"]`).first();
+        if ($emailField.length) {
+          $emailField.val('').attr('data-default-email', '');
+        }
+
+        const $notifCheckbox = $selectorContainer.find(`input[type="checkbox"][name^="${spec.tempNotifFieldPrefix}"]`).first();
+        if ($notifCheckbox.length) {
+          $notifCheckbox.prop('checked', String(spec.defaultUseNotification) === '1');
+        }
+
+        const $notifSelect = $selectorContainer.find(`select[name^="${spec.tempNotifFieldPrefix}"]`).first();
+        if ($notifSelect.length) {
+          $notifSelect.val(String(spec.defaultUseNotification));
+        }
       };
 
       const loadSelector = (selectedType) => {
