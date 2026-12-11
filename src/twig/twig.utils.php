@@ -172,6 +172,7 @@ function expandForm($form, $fields = [], $template = null)
                 }
 
                 if (
+                    $template instanceof TicketTemplate &&
                     strpos(strtolower((string) $inputKey), "sla") !== false &&
                     (strpos(strtolower((string) $inputKey), "time") !== false ||
                         strpos(strtolower((string) $inputKey), "own") !== false ||
