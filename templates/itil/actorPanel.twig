@@ -1,5 +1,6 @@
 {% from 'macros/input.twig' import input as renderInput %}
 {% set panel_id = 'itil-actor-panels-' ~ random() %}
+{% set has_draft_picker = panels|filter(panel => panel.pickerForm.draft is defined)|length > 0 %}
 <div id="{{ panel_id }}" class="itil-actor-panels">
   <style>
     #{{ panel_id }} {
@@ -10,6 +11,16 @@
 
     #{{ panel_id }} .itil-actor-col {
       display: flex;
+    }
+
+    #{{ panel_id }} .itil-actor-draft-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    }
+
+    #{{ panel_id }} .itil-actor-draft-grid > .itil-actor-col {
+      width: auto;
+      min-width: 0;
     }
 
     #{{ panel_id }} .itil-actor-card {
@@ -225,6 +236,29 @@
       flex: 0 0 auto;
     }
 
+    #{{ panel_id }} [data-picker-draft] .itil-actor-row {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    #{{ panel_id }} [data-picker-draft] .itil-actor-row__body {
+      flex: 1 1 8rem;
+    }
+
+    #{{ panel_id }} [data-picker-draft] .itil-actor-row__actions {
+      width: auto;
+    }
+
+    #{{ panel_id }} .itil-actor-row__notification[hidden] {
+      display: none;
+    }
+
+    #{{ panel_id }} .itil-actor-row__notification {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+
     @media (max-width: 768px) {
       #{{ panel_id }} .itil-actor-row {
         flex-direction: column;
@@ -237,7 +271,7 @@
     }
   </style>
 
-  <div class="row g-3 justify-content-center">
+  <div class="row g-3 justify-content-center{% if has_draft_picker %} itil-actor-draft-grid{% endif %}">
     {% for panel in panels %}
       <div class="col-12 {{ helpdesk ? 'col-md-8' : 'col-md-10' }} col-lg-6 col-xl-4 itil-actor-col{% if panel.hidden %} d-none{% endif %}">
         <section class="itil-actor-card"
@@ -525,13 +559,43 @@
         updateFields();
         if (panel.hasAttribute('data-picker-draft')) {
           const draft = JSON.parse(panel.dataset.pickerDraft);
+          let nextNotificationId = 0;
           const addNotificationControl = (row, value) => {
+            const id = `${panel.dataset.panelId}-notification-${nextNotificationId++}`;
+            const label = '{{ 'Email followup'|trans|e('js') }}';
             const select = $('<select>', {class: 'form-select form-select-sm'}).append(
               $('<option>', {value: '1', text: '{{ 'Yes'|trans|e('js') }}'}),
               $('<option>', {value: '0', text: '{{ 'No'|trans|e('js') }}'})
             ).val(value);
-            $('<label>', {class: 'form-label mb-0', text: '{{ 'Email followup'|trans|e('js') }}'})
-              .append(select).prependTo(row.find('.itil-actor-row__actions'));
+            const editor = $('<label>', {
+              id,
+              class: 'form-label mb-0 itil-actor-row__notification',
+              text: label,
+              hidden: true,
+            }).append(select).appendTo(row);
+
+            const button = $('<button>', {
+              type: 'button',
+              class: 'btn btn-sm btn-outline-secondary',
+              'aria-controls': id,
+              'aria-expanded': 'false',
+              'aria-label': label,
+              title: label,
+            }).append($('<i>', {class: 'fas fa-envelope', 'aria-hidden': 'true'}))
+              .prependTo(row.find('.itil-actor-row__actions'));
+
+            const setOpen = (open) => {
+              editor.prop('hidden', !open);
+              button.attr('aria-expanded', String(open));
+              (open ? select : button).trigger('focus');
+            };
+            button.on('click', () => setOpen(editor.prop('hidden')));
+            select.on('keydown', (event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setOpen(false);
+              }
+            });
             return select;
           };
 
