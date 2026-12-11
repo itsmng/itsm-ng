@@ -1719,6 +1719,29 @@ abstract class CommonITILTask extends CommonDBTM implements CalDAVCompatibleItem
         $planning_content = "<div id='plan$rand' onclick='showPlanUpdate$rand()'>"
             . "<span class='btn btn-secondary'>$planLabel</span></div>";
 
+        $user_actions = getItemActionButtons(['info'], User::class);
+        if (Session::haveRight('planning', READ)) {
+            $availability_label = __('Availability');
+            $availability_modal = 'task_availability_' . $rand;
+            $availability_url = $CFG_GLPI['root_doc'] . '/front/planning.php?' . http_build_query([
+                'checkavailability' => 'checkavailability',
+                'itemtype' => $item->getType(),
+                $fkfield => $item->getID(),
+            ]);
+            $user_actions = [
+                'availability' => [
+                    'icon' => 'far fa-calendar-alt',
+                    'info' => $availability_label,
+                    'onClick' => Html::jsGetElementbyID($availability_modal) . ".dialog('open');",
+                    'modal_script' => Ajax::createIframeModalWindow(
+                        $availability_modal,
+                        $availability_url,
+                        ['title' => $availability_label, 'display' => false]
+                    ),
+                ],
+            ] + $user_actions;
+        }
+
         $form = [
            'action' => $this->getFormURL(),
            'itemtype' => $this::class,
@@ -1877,13 +1900,7 @@ abstract class CommonITILTask extends CommonDBTM implements CalDAVCompatibleItem
                        'id' => 'DropdownForUserTechTask',
                        ...getAjaxUserDropdownOptions('own_ticket', ["entities_id" => $item->fields["entities_id"]]),
                        'value' => (($ID > -1) ? $this->fields["users_id_tech"] : Session::getLoginUserID()),
-                       'actions' => getItemActionButtons(['info'], User::class),
-                       'after' => <<<HTML
-                        <a
-                           href="{$CFG_GLPI['root_doc']}/front/planning.php?checkavailability=checkavailability&itemtype={$item->getType()}&{$fkfield}={$item->getID()}">
-                           <i class='far fa-calendar-alt' title="Calendar"></i>
-                        </a>
-                     HTML,
+                       'actions' => $user_actions,
                     ],
                     Group::getTypeName(1) => [
                        'type' => 'select',

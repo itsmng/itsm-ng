@@ -158,3 +158,36 @@
     margin: 0 2px 0 6px;
   }
 }
+
+.planning-availability {
+  .table {
+    min-width: 760px;
+
+    th {
+      text-align: center;
+      white-space: nowrap;
+    }
+  }
+
+  .available {
+    background: var(--bs-success);
+  }
+
+  .notavailable {
+    background: var(--bs-danger);
+  }
+
+  .partialavailableend {
+    background: linear-gradient(to right, var(--bs-danger) 50%, var(--bs-success) 50%);
+  }
+
+  .partialavailablebegin {
+    background: linear-gradient(to right, var(--bs-success) 50%, var(--bs-danger) 50%);
+  }
+
+  .availability-swatch {
+    width: 1rem;
+    height: 1rem;
+    border-radius: var(--bs-border-radius-sm);
+  }
+}

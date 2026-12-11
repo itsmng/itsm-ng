@@ -436,46 +436,61 @@ class Planning extends CommonGLPI
         }
         asort($users);
         // Use get method to check availability
-        echo "<div class='center'><form aria-label='Availability' method='GET' name='form' action='planning.php'>\n";
-        echo "<table class='tab_cadre_fixe' aria-label='Availability'>";
-        $colspan = 5;
+        echo "<div class='planning-availability container-fluid py-3'>";
+        echo "<form aria-label='" . __s('Availability') . "' method='GET' name='form' action='planning.php' class='card mb-3'>";
+        echo "<h2 class='card-header h5 mb-0'>" . __('Availability') . "</h2>";
+        echo "<div class='card-body'><div class='row g-2 align-items-end'>";
+        renderTwigTemplate('macros/wrappedInput.twig', [
+           'title' => __('Start'),
+           'input' => [
+              'type'     => 'date',
+              'name'     => 'begin',
+              'id'       => 'availability_begin',
+              'value'    => $begin,
+              'required' => 'required',
+              'col_lg'   => 3,
+           ],
+        ]);
+        renderTwigTemplate('macros/wrappedInput.twig', [
+           'title' => __('End'),
+           'input' => [
+              'type'     => 'date',
+              'name'     => 'end',
+              'id'       => 'availability_end',
+              'value'    => $end,
+              'required' => 'required',
+              'col_lg'   => 3,
+           ],
+        ]);
         if (count($users) > 1) {
-            $colspan++;
-        }
-        echo "<tr class='tab_bg_1'><th colspan='$colspan'>" . __('Availability') . "</th>";
-        echo "</tr>";
-
-        echo "<tr class='tab_bg_1'>";
-        echo "<td>" . __('Start') . "</td>\n";
-        echo "<td>";
-        Html::showDateField("begin", ['value'      => $begin,
-                                           'maybeempty' => false]);
-        echo "</td>\n";
-        echo "<td>" . __('End') . "</td>\n";
-        echo "<td>";
-        Html::showDateField("end", ['value'      => $end,
-                                         'maybeempty' => false]);
-        echo "</td>\n";
-        if (count($users) > 1) {
-            echo "<td width='40%'>";
-            $data = [0 => __('All')];
-            $data += $users;
-            Dropdown::showFromArray('limitto', $data, ['width' => '100%',
-                                                            'value' => $params['limitto']]);
-            echo "</td>";
+            renderTwigTemplate('macros/wrappedInput.twig', [
+               'title' => User::getTypeName(1),
+               'input' => [
+                  'type'   => 'select',
+                  'name'   => 'limitto',
+                  'id'     => 'availability_limitto',
+                  'values' => [0 => __('All')] + $users,
+                  'value'  => $params['limitto'],
+               ],
+            ]);
         }
 
-        echo "<td class='center'>";
+        echo "<div class='col-auto my-1'>";
         echo "<input type='hidden' name='" . $item->getForeignKeyField() . "' value=\"" . $item->getID() . "\">";
         echo "<input type='hidden' name='itemtype' value=\"" . $item->getType() . "\">";
-        echo "<input type='submit' class='submit' name='checkavailability' value=\"" .
+        echo "<input type='submit' class='btn btn-sm btn-primary' name='checkavailability' value=\"" .
                _sx('button', 'Search') . "\">";
-        echo "</td>\n";
-
-        echo "</tr>";
-        echo "</table>";
+        echo "</div></div></div>";
         Html::closeForm();
-        echo "</div>\n";
+
+        // Legend
+        echo "<div class='d-flex flex-wrap align-items-center gap-3 mb-3'>";
+        echo "<span class='fw-bold'>" . __('Caption') . "</span>";
+        foreach (['available' => __('Available'), 'notavailable' => __('Unavailable')] as $class => $label) {
+            echo "<span class='d-inline-flex align-items-center gap-2'>";
+            echo "<span class='availability-swatch $class' aria-hidden='true'></span>$label</span>";
+        }
+        echo "</div>";
 
         if (($params['limitto'] > 0) && isset($users[$params['limitto']])) {
             $displayuser[$params['limitto']] = $users[$params['limitto']];
@@ -501,8 +516,10 @@ class Planning extends CommonGLPI
                 }
 
                 // Print Headers
-                echo "<br><div class='center'><table class='tab_cadre_fixe' aria-label='Planning'>";
-                $colnumber  = 1;
+                echo "<div class='card mb-3'>";
+                echo "<h3 class='card-header h6 mb-0'>" . $whoname . "</h3>";
+                echo "<div class='table-responsive'>";
+                echo "<table class='table table-sm table-bordered align-middle mb-0' aria-label='" . __s('Planning') . "'>";
                 $plan_begin = explode(":", (string) $CFG_GLPI["planning_begin"]);
                 $plan_end   = explode(":", (string) $CFG_GLPI["planning_end"]);
                 $begin_hour = intval($plan_begin[0]);
@@ -514,24 +531,20 @@ class Planning extends CommonGLPI
                 $timeheader = '';
                 for ($i = $begin_hour; $i < $end_hour; $i++) {
                     $from       = ($i < 10 ? '0' : '') . $i;
-                    $timeheader .= "<th width='$colsize%' colspan='4'>" . $from . ":00</th>";
-                    $colnumber += 4;
+                    $timeheader .= "<th scope='col' width='$colsize%' colspan='4'>" . $from . ":00</th>";
                 }
 
                 // Print Headers
-                echo "<tr class='tab_bg_1'><th colspan='$colnumber'>";
-                echo $whoname;
-                echo "</th></tr>";
-                echo "<tr class='tab_bg_1'><th width='15%'>&nbsp;</th>";
+                echo "<thead class='table-light'><tr><th width='15%'>&nbsp;</th>";
                 echo $timeheader;
-                echo "</tr>";
+                echo "</tr></thead><tbody>";
 
                 $day_begin = strtotime($realbegin);
                 $day_end   = strtotime($realend);
 
                 for ($time = $day_begin; $time < $day_end; $time += DAY_TIMESTAMP) {
                     $current_day   = date('Y-m-d', $time);
-                    echo "<tr><th>" . Html::convDate($current_day) . "</th>";
+                    echo "<tr><th scope='row'>" . Html::convDate($current_day) . "</th>";
                     $begin_quarter = $begin_hour * 4;
                     $end_quarter   = $end_hour * 4;
                     for ($i = $begin_quarter; $i < $end_quarter; $i++) {
@@ -609,17 +622,10 @@ class Planning extends CommonGLPI
                     }
                     echo "</tr>";
                 }
-                echo "<tr class='tab_bg_1'><td colspan='$colnumber'>&nbsp;</td></tr>";
-                echo "</table></div>";
+                echo "</tbody></table></div></div>";
             }
         }
-        echo "<div><table class='tab_cadre' aria-label='Availability'>";
-        echo "<tr class='tab_bg_1'>";
-        echo "<th>" . __('Caption') . "</th>";
-        echo "<td class='available' colspan=8>" . __('Available') . "</td>";
-        echo "<td class='notavailable' colspan=8>" . __('Unavailable') . "</td>";
-        echo "</tr>";
-        echo "</table></div>";
+        echo "</div>";
     }
 
 
