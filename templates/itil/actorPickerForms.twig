@@ -15,7 +15,15 @@
           } else {
             value.focus();
           }
+          return;
         }
+        {% if panel.pickerForm.draft is defined %}
+          event.preventDefault();
+          const panelId = '{{ panel.id|e('js') }}';
+          document.querySelector(`[data-panel-id="${CSS.escape(panelId)}"]`)?.dispatchEvent(
+            new CustomEvent('itil-actor-picker:add', {detail: {picker: event.target, value}})
+          );
+        {% endif %}
       });
     </script>
   {% endif %}
