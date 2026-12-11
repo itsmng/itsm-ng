@@ -8865,7 +8865,10 @@ abstract class CommonITILObject extends CommonDBTM
                         echo $user->getLink() . "&nbsp;";
                         echo Html::showToolTip(
                             $userdata["comment"],
-                            Session::getCurrentInterface() != 'helpdesk' ? ['link' => $userdata['link']] : []
+                            [
+                                'hover' => true,
+                                'link' => Session::getCurrentInterface() != 'helpdesk' ? $userdata['link'] : '',
+                            ]
                         );
                     }
                     echo "</span>";
@@ -9184,7 +9187,8 @@ abstract class CommonITILObject extends CommonDBTM
                     echo "&nbsp;";
                     echo Html::showToolTip(
                         sprintf(__('File size: %s'), Toolbox::getSize(filesize(GLPI_DOC_DIR . "/" . $item_i['filepath']))) . '<br>'
-                        . sprintf(__('MIME type: %s'), $item_i['mime'])
+                        . sprintf(__('MIME type: %s'), $item_i['mime']),
+                        ['hover' => true]
                     );
                 }
                 echo "<span class='buttons'>";
@@ -9256,7 +9260,10 @@ abstract class CommonITILObject extends CommonDBTM
             $reqdata = getUserName($user->getID(), 2);
             echo Html::showToolTip(
                 $reqdata["comment"],
-                Session::getCurrentInterface() != 'helpdesk' ? ['link' => $reqdata['link']] : []
+                [
+                    'hover' => true,
+                    'link' => Session::getCurrentInterface() != 'helpdesk' ? $reqdata['link'] : '',
+                ]
             );
         } else {
             echo _n('Requester', 'Requesters', count($requesters));

@@ -3949,6 +3949,7 @@ JS;
      *   - img : string / url of a specific img to use
      *   - display : boolean / display the item : false return the datas
      *   - autoclose : boolean / autoclose the item : default true (false permit to scroll)
+     *   - hover : boolean / show a Bootstrap tooltip on hover and focus for generated icons
      *
      * @return void|string
      *    void if option display=true
@@ -3968,6 +3969,7 @@ JS;
         $param['display']    = true;
         $param['autoclose']  = true;
         $param['onclick']    = false;
+        $param['hover']      = false;
 
         if (is_array($options) && count($options)) {
             foreach ($options as $key => $val) {
@@ -3990,6 +3992,11 @@ JS;
             && empty($param['applyto'])
             && empty($param['link'])
             && !isset($param['img']);
+        $hover_tooltip = $param['hover']
+            && !$param['onclick']
+            && empty($param['applyto'])
+            && !isset($param['img']);
+        $tooltip_label = $hover_tooltip ? " aria-label='" . __s('Information') . "'" : '';
 
         if (empty($param['applyto'])) {
             if (!empty($param['link'])) {
@@ -4003,7 +4010,7 @@ JS;
                 if (!empty($param['popup'])) {
                     $out .= " onClick=\"" . Html::jsGetElementbyID('tooltippopup' . $rand) . ".dialog('open'); return false;\" ";
                 }
-                $out .= '>';
+                $out .= $tooltip_label . '>';
             }
             if ($native_popover) {
                 if (empty($param['contentid'])) {
@@ -4019,7 +4026,8 @@ JS;
                 //for compatibility. Use fontawesome instead.
                 $out .= "<img id='tooltip$rand' src='" . $param['img'] . "' class='pointer'>";
             } else {
-                $out .= "<span id='tooltip$rand' class='fas {$param['awesome-class']} pointer'></span>";
+                $focus = $hover_tooltip && empty($param['link']) ? " role='img' tabindex='0'$tooltip_label" : '';
+                $out .= "<span id='tooltip$rand' class='fas {$param['awesome-class']} pointer'$focus></span>";
             }
 
             if (!empty($param['link'])) {
@@ -4042,6 +4050,22 @@ JS;
                 . "padding: 9px 14px; overflow: auto; "
                 . "position-try-fallbacks: flip-block' "
                 . "popover>$content</div>";
+        } elseif ($hover_tooltip) {
+            $content_id = htmlspecialchars($param['contentid'], ENT_QUOTES);
+            $out .= "<template id='$content_id'>$content</template>";
+            $content_id_js = json_encode($param['contentid'], JSON_HEX_TAG);
+            $out .= Html::scriptBlock(<<<JS
+                $(function () {
+                    const icon = document.getElementById('tooltip$rand');
+                    if (icon) {
+                        bootstrap.Tooltip.getOrCreateInstance(icon.closest('a') || icon, {
+                            html: true,
+                            title: () => document.getElementById($content_id_js).innerHTML,
+                            container: document.body
+                        });
+                    }
+                });
+                JS);
         } else {
             $out .= "<div id='" . $param['contentid'] . "' class='invisible'>$content</div>";
         }
@@ -4056,9 +4080,6 @@ JS;
                 ]
             );
         }
-        $js = "";
-        $out .= Html::scriptBlock($js);
-
         if ($param['display']) {
             echo $out;
         } else {
