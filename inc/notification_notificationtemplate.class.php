@@ -309,7 +309,7 @@ class Notification_NotificationTemplate extends CommonDBRelation
                     ['type' => 'hidden', 'name' => 'notifications_id', 'value' => $notif->getID()],
                     _n('Notification', 'Notifications', 1) => ['content' => $notif->getLink()],
                     __('Mode') => ['content' => $mode],
-                    NotificationTemplate::getTypeName(1) => ['content' => "<span id='show_templates'>$templates</span>"],
+                    NotificationTemplate::getTypeName(1) => ['content' => "<span id='show_templates' class='w-100'>$templates</span>"],
                 ],
             ]],
         ]);
