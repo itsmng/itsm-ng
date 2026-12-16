@@ -177,44 +177,12 @@ class Appliance_Item extends CommonDBRelation
                                 'name' => 'itemtype',
                                 'values' => [Dropdown::EMPTY_VALUE] + array_unique($options),
                                 'col_lg' => 6,
-                                'hooks' => [
-                                    'change' => <<<JS
-                                        const entityRestrict = $entity_restrict_js;
-                                        const target = $('#dropdown_items_id');
-                                        const selectedType = this.value;
-                                        target.empty();
-                                        if (!selectedType) {
-                                            return;
-                                        }
-                              $.ajax({
-                                    method: "POST",
-                                    url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                    data: {
-                                                    itemtype: selectedType,
-                                       display_emptychoice: 1,
-                                                    entity_restrict: entityRestrict,
-                                    },
-                                    success: function(response) {
-                                       const data = response.results;
-                                       for (let i = 0; i < data.length; i++) {
-                                          if (data[i].children) {
-                                                            const group = target
-                                                .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                             for (let j = 0; j < data[i].children.length; j++) {
-                                                group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                             }
-                                          } else {
-                                                            target.append("<option value='" + data[i].id + "'>" + data[i].text + "</option>");
-                                          }
-                                       }
-                                    }
-                                 });
-                           JS,
-                                ]
                             ],
                             __('Item') => [
                                 'type' => 'select',
                                 'id' => 'dropdown_items_id',
+                                'noLib' => true,
+                                'init' => "initItemDropdown('#dropdown_items_id', {entity_restrict: $entity_restrict_js, displaywith: ['contact', 'serial', 'otherserial']});",
                                 'name' => 'items_id',
                                 'values' => [],
                                 'col_lg' => 6,

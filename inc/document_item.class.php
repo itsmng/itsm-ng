@@ -424,34 +424,12 @@ class Document_Item extends CommonDBRelation
                            'name' => 'itemtype',
                            'values' => [Dropdown::EMPTY_VALUE] + array_unique($options),
                            'col_lg' => 6,
-                           'hooks' => [
-                              'change' => <<<JS
-                              $.ajax({
-                                    method: "POST",
-                                    url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                    data: {
-                                       itemtype: this.value,
-                                    },
-                                    success: function(response) {
-                                       const data = response.results;
-                                       $('#dropdown_items_id').empty();
-                                       $('#dropdown_items_id').append("<option value='" + data[0].id + "'>" + data[0].text + "</option>");
-                                       delete data[0];
-                                       for (let i = 1; i < data.length; i++) {
-                                          const group = $('#dropdown_items_id')
-                                             .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                          for (let j = 0; j < data[i].children.length; j++) {
-                                             group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                          }
-                                       }
-                                    }
-                                 });
-                           JS,
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#dropdown_items_id');",
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

@@ -719,32 +719,7 @@ class Item_Ticket extends CommonItilObject_Item
                 $options[$itemtype] = $itemtype::getTypeName(1);
             };
 
-            $isAdmin = Session::haveRight('config', UPDATE) > 0 ? 1 : 0;
             $used = json_encode(self::getUsedItems($instID));
-            $updateDevices = <<<JS
-            $.ajax({
-               url: '{$CFG_GLPI['root_doc']}/ajax/dropdownTrackingDeviceType.php',
-               method: 'POST',
-               dataType: 'html',
-               data: {
-                  'action'     : 'getItemsForType',
-                  'itemtype'   : $(this).val(),
-                  'tickets_id' : $instID,
-                  'used'       : $used,
-                  'admin'      : '$isAdmin',
-                  'entity_restrict' : '{$ticket->fields["entities_id"]}'
-               },
-               success: function(response) {
-                  const jsonResp = JSON.parse(response);
-                  const select = $('#itemIdDropdownForItemTicket').empty();
-                  for (const value of jsonResp.results || []) {
-                     select.append(new Option(value.text, value.id));
-                  }
-                  select.trigger('change');
-               }
-            });
-         JS;
-
             $form = [
                'action' => Toolbox::getItemTypeFormURL(__CLASS__),
                'itemtype' => self::class,
@@ -768,13 +743,12 @@ class Item_Ticket extends CommonItilObject_Item
                            'name' => 'itemtype',
                            'id' => 'DropdownItemTypeForItemTicket',
                            'values' => [Dropdown::EMPTY_VALUE] + $options,
-                           'hooks' => [
-                              'change' => $updateDevices
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'id' => 'itemIdDropdownForItemTicket',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#itemIdDropdownForItemTicket', {entity_restrict: {$ticket->fields['entities_id']}, displaywith: ['contact', 'serial', 'otherserial']}, $used);",
                            'name' => 'items_id',
                            'values' => [],
                         ],

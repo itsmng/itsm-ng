@@ -670,61 +670,16 @@ JAVASCRIPT;
                            'values' => $values,
                            'value' => 'Computer',
                            'col_lg' => 6,
-                           'hooks' => [
-                              'change' => <<<JS
-                                 $.ajax({
-                                    method: "POST",
-                                    url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                    data: {
-                                       itemtype: this.value,
-                                    },
-                                    success: function(response) {
-                                       const data = response.results;
-                                       $('#dropdown_items_id').empty();
-                                       $('#dropdown_items_id').append("<option value='" + data[0].id + "'>" + data[0].text + "</option>");
-                                       delete data[0];
-                                       for (let i = 0; i < data.length; i++) {
-                                          const group = $('#dropdown_items_id')
-                                             .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                          for (let j = 0; j < data[i].children.length; j++) {
-                                             group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                          }
-                                       }
-                                    }
-                                 });
-                              JS,
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'name' => 'items_id',
                            'id' => 'dropdown_items_id',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#dropdown_items_id');",
                            'values' => [],
                            'value' => '',
                            'col_lg' => 6,
-                           'init' => <<<JS
-                              $.ajax({
-                                 method: "POST",
-                                 url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                 data: {
-                                    itemtype: $('#dropdown_itemtype').val(),
-                                 },
-                                 success: function(response) {
-                                    const data = response.results;
-                                    console.log(data)
-                                    $('#dropdown_items_id').empty();
-                                    $('#dropdown_items_id').append("<option value='" + data[0].id + "'>" + data[0].text + "</option>");
-                                    delete data[0];
-                                    for (let i = 1; i < data.length; i++) {
-                                       const group = $('#dropdown_items_id')
-                                          .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                       for (let j = 0; j < data[i].children.length; j++) {
-                                          group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                       }
-                                    }
-                                 }
-                              });
-                           JS,
                         ]
                      ]
                   ]
