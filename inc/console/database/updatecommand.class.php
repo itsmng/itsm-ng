@@ -151,7 +151,9 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
          }
       }
 
-      if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'eq') && !$force && version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'eq')) {
+      $migrationNeeded = version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')
+          || version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne');
+      if (!$migrationNeeded && !$force) {
          $output->writeln('<info>' . __('No migration needed.') . '</info>');
          return 0;
       }
@@ -188,11 +190,8 @@ class UpdateCommand extends AbstractCommand implements ForceNoPluginsOptionComma
          }
       }
 
-      if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne')) {
+      if ($migrationNeeded) {
          $update->doUpdates($current_version);
-      }
-
-      if (version_compare($current_db_version, ITSM_SCHEMA_VERSION, 'ne') && version_compare($itsm_current_db_version, ITSM_SCHEMA_VERSION, 'ne')) {
          // Migration is considered as done as Update class has the responsibility
          // to run updates if schema has changed (even for "pre-versions".
          $output->writeln('<info>' . __('Migration done.') . '</info>');
