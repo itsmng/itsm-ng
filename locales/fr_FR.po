@@ -25694,9 +25694,15 @@ msgstr "Les URL OIDC ne peuvent contenir ni identifiants de connexion ni fragmen
 msgid "The OIDC issuer cannot contain a query string."
 msgstr "L’URL de l’émetteur OIDC ne peut pas contenir de paramètres de requête."
 
-#: inc/oidcprovider.class.php:202
-msgid "Unable to load the OpenID Connect discovery document."
-msgstr "Impossible de charger le document de découverte OpenID Connect."
+#: inc/oidcprovider.class.php:203
+#, php-format
+msgid "OpenID Connect discovery failed (cURL error %1$d: %2$s)."
+msgstr "La découverte OpenID Connect a échoué (erreur cURL %1$d : %2$s)."
+
+#: inc/oidcprovider.class.php:211
+#, php-format
+msgid "The OpenID Connect discovery endpoint returned HTTP %d."
+msgstr "Le point d’accès de découverte OpenID Connect a renvoyé le code HTTP %d."
 
 #: inc/oidcprovider.class.php:210
 msgid "The OpenID Connect discovery document does not contain an issuer URL."

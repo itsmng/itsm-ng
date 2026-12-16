@@ -174,7 +174,7 @@ class OidcIdentity extends CommonDBTM
         $candidates = $DB->request([
             'FROM' => 'glpi_users',
             'WHERE' => [
-                'authtype' => Auth::LDAP,
+                'authtype' => [Auth::LDAP, Auth::EXTERNAL],
                 'id' => new QuerySubQuery([
                     'SELECT' => 'users_id',
                     'FROM' => 'glpi_useremails',
@@ -184,7 +184,8 @@ class OidcIdentity extends CommonDBTM
         ]);
         $ids = [];
         foreach ($candidates as $user) {
-            if (self::canAutomaticallyLink($user) && self::hasDirectoryEmail($user, $email)) {
+            if (self::canAutomaticallyLink($user)
+                && ((int) $user['authtype'] === Auth::EXTERNAL || self::hasDirectoryEmail($user, $email))) {
                 $ids[] = (int) $user['id'];
             }
         }

@@ -198,8 +198,20 @@ class OidcProvider extends CommonDBTM
                 curl_setopt($request, CURLOPT_CAINFO, $source['cert']);
             }
             $response = curl_exec($request);
-            if ($response === false || (int) curl_getinfo($request, CURLINFO_HTTP_CODE) !== 200) {
-                throw new RuntimeException(__('Unable to load the OpenID Connect discovery document.'));
+            if ($response === false) {
+                $error = curl_errno($request);
+                throw new RuntimeException(sprintf(
+                    __('OpenID Connect discovery failed (cURL error %1$d: %2$s).'),
+                    $error,
+                    curl_strerror($error)
+                ));
+            }
+            $status = (int) curl_getinfo($request, CURLINFO_HTTP_CODE);
+            if ($status !== 200) {
+                throw new RuntimeException(sprintf(
+                    __('The OpenID Connect discovery endpoint returned HTTP %d.'),
+                    $status
+                ));
             }
         } finally {
             curl_close($request);
