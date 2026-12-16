@@ -1440,7 +1440,6 @@ class ProjectTask extends CommonDBChild implements CalDAVCompatibleItemInterface
                 [
                     'display_emptychoice' => true,
                     'emptylabel' => __('Select a type...'),
-                    'on_change' => 'updateItemsDropdown' . $rand . '(this.value)'
                 ]
             );
             echo "</td>";
@@ -1462,94 +1461,10 @@ class ProjectTask extends CommonDBChild implements CalDAVCompatibleItemInterface
             Html::closeForm();
             echo "</div>";
 
-            echo Html::scriptBlock("
-            function updateItemsDropdown$rand(itemtype) {
-                var dropdown = $('#dropdown_items_id_$rand');
-                
-                if (!itemtype || itemtype == '0') {
-                    dropdown.html('<option value=\"0\">" . __('Select a type first...') . "</option>');
-                    return;
-                }
-                
-                dropdown.html('<option value=\"0\">" . __('Loading...') . "</option>');
-                
-                var ajaxParams = {
-                    itemtype: itemtype,
-                    display_emptychoice: 1,
-                    entity_restrict: " . ($task->fields['is_recursive']
-                        ? json_encode(getSonsOf('glpi_entities', $task->fields['entities_id']))
-                        : $task->fields['entities_id']) . ",
-                    myname: 'items_id',
-                    rand: '$rand'
-                };
-                
-                $.ajax({
-                    url: '" . $CFG_GLPI['root_doc'] . "/ajax/getDropdownValue.php',
-                    method: 'POST',
-                    data: ajaxParams,
-                    success: function(data) {
-
-                        if (typeof data === 'string') {
-                            if (data && data.trim() !== '') {
-                                dropdown.html(data);
-                            } else {
-                                dropdown.html('<option value=\"0\">" . __('No items found') . "</option>');
-                            }
-                        } else if (typeof data === 'object' && data.results) {
-                            var options = '<option value=\"0\">" . __('Select an item...') . "</option>';
-                            
-                            if (data.results && data.results.length > 0) {
-                                data.results.forEach(function(item) {
-                                    if (item.children && Array.isArray(item.children)) {
-                                        item.children.forEach(function(child) {
-                                            var itemId = child.id;
-                                            var itemText = child.text || child.name || child.label;
-                                            
-                                            if (itemId && itemText && itemId !== '0') {
-                                                options += '<option value=\"' + itemId + '\">' + itemText + '</option>';
-                                            }
-                                        });
-                                    } else {
-                                        var itemId, itemText;
-                                        
-                                        if (item.id && item.text) {
-                                            itemId = item.id;
-                                            itemText = item.text;
-                                        } else if (item.id && item.name) {
-                                            itemId = item.id;
-                                            itemText = item.name;
-                                        } else if (typeof item === 'object') {
-                                            itemId = item.id || item.value || item[0];
-                                            itemText = item.text || item.name || item.label || item[1] || item.id;
-                                        } else {
-                                            itemId = item;
-                                            itemText = item;
-                                        }
-                                        
-                                        if (itemId && itemText && itemId !== '0') {
-                                            options += '<option value=\"' + itemId + '\">' + itemText + '</option>';
-                                        }
-                                    }
-                                });
-                            }
-                            
-                            if (options === '<option value=\"0\">" . __('Select an item...') . "</option>') {
-                                options = '<option value=\"0\">" . __('No items found') . "</option>';
-                            }
-                            
-                            dropdown.html(options);
-                        } else {
-                            console.warn('Unexpected data format:', data);
-                            dropdown.html('<option value=\"0\">" . __('No items found') . "</option>');
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        console.error('AJAX error:', status, error, xhr.responseText);
-                        dropdown.html('<option value=\"0\">" . __('Error loading items') . "</option>');
-                    }
-                });
-            }
-            ");
+            $entities = $task->fields['is_recursive']
+                ? array_values(getSonsOf('glpi_entities', $task->fields['entities_id']))
+                : (int) $task->fields['entities_id'];
+            echo Html::scriptBlock("initItemDropdown('#dropdown_items_id_$rand', {entity_restrict: " . json_encode($entities) . "});");
         }
 
         echo "<div class='spaced'>";

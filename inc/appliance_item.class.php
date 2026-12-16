@@ -126,7 +126,6 @@ class Appliance_Item extends CommonDBRelation
             $entity_restrict = [(int) $appliance->getEntityID()];
         }
         $entity_restrict_js = json_encode(array_values($entity_restrict));
-        $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
 
         $items = $DB->request([
             'FROM' => self::getTable(),
@@ -178,42 +177,12 @@ class Appliance_Item extends CommonDBRelation
                                 'name' => 'itemtype',
                                 'values' => [Dropdown::EMPTY_VALUE] + array_unique($options),
                                 'col_lg' => 6,
-                                'hooks' => [
-                                    'change' => <<<JS
-                                        const entityRestrict = $entity_restrict_js;
-                                        const itemtype = this.value;
-                                        const target = $('#dropdown_items_id');
-                                        if (target.hasClass('select2-hidden-accessible')) {
-                                            target.select2('destroy');
-                                        }
-                                        target.empty().append(new Option($emptyLabel, 0));
-                                        const options = {theme: 'bootstrap-5'};
-                                        if (itemtype && itemtype !== '0') {
-                                            // recherche + pagination côté serveur : plus de limite à 100 éléments
-                                            options.ajax = {
-                                                url: '$CFG_GLPI[root_doc]/ajax/getDropdownValue.php',
-                                                method: 'POST',
-                                                dataType: 'json',
-                                                delay: 250,
-                                                data: function (params) {
-                                                    return {
-                                                        'itemtype'        : itemtype,
-                                                        'entity_restrict' : entityRestrict,
-                                                        'displaywith'     : ['contact', 'serial', 'otherserial'],
-                                                        'searchText'      : params.term,
-                                                        'page'            : params.page || 1,
-                                                        'page_limit'      : 100
-                                                    };
-                                                }
-                                            };
-                                        }
-                                        target.select2(options);
-                           JS,
-                                ]
                             ],
                             __('Item') => [
                                 'type' => 'select',
                                 'id' => 'dropdown_items_id',
+                                'noLib' => true,
+                                'init' => "initItemDropdown('#dropdown_items_id', {entity_restrict: $entity_restrict_js, displaywith: ['contact', 'serial', 'otherserial']});",
                                 'name' => 'items_id',
                                 'values' => [],
                                 'col_lg' => 6,

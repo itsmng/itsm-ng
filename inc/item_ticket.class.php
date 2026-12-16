@@ -720,38 +720,6 @@ class Item_Ticket extends CommonItilObject_Item
             };
 
             $used = json_encode(self::getUsedItems($instID));
-            $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
-            $updateDevices = <<<JS
-            const itemtype = this.value;
-            const usedItems = $used;
-            const dropdown = $('#itemIdDropdownForItemTicket');
-            if (dropdown.hasClass('select2-hidden-accessible')) {
-               dropdown.select2('destroy');
-            }
-            dropdown.empty().append(new Option($emptyLabel, 0));
-            const options = {theme: 'bootstrap-5'};
-            if (itemtype && itemtype !== '0') {
-               options.ajax = {
-                  url: '{$CFG_GLPI['root_doc']}/ajax/getDropdownValue.php',
-                  method: 'POST',
-                  dataType: 'json',
-                  delay: 250,
-                  data: function (params) {
-                     return {
-                        'itemtype'        : itemtype,
-                        'entity_restrict' : '{$ticket->fields["entities_id"]}',
-                        'used'            : usedItems[itemtype] || [],
-                        'displaywith'     : ['contact', 'serial', 'otherserial'],
-                        'searchText'      : params.term,
-                        'page'            : params.page || 1,
-                        'page_limit'      : 100
-                     };
-                  }
-               };
-            }
-            dropdown.select2(options);
-         JS;
-
             $form = [
                'action' => Toolbox::getItemTypeFormURL(__CLASS__),
                'itemtype' => self::class,
@@ -774,13 +742,12 @@ class Item_Ticket extends CommonItilObject_Item
                            'name' => 'itemtype',
                            'id' => 'DropdownItemTypeForItemTicket',
                            'values' => [Dropdown::EMPTY_VALUE] + $options,
-                           'hooks' => [
-                              'change' => $updateDevices
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'id' => 'itemIdDropdownForItemTicket',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#itemIdDropdownForItemTicket', {entity_restrict: {$ticket->fields['entities_id']}, displaywith: ['contact', 'serial', 'otherserial']}, $used);",
                            'name' => 'items_id',
                            'values' => [],
                         ],

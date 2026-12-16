@@ -2564,8 +2564,8 @@ class Dropdown
             $last_level_displayed = [];
             $datastoadd           = [];
 
-            // Ignore first item for all pages except first page
-            $firstitem = (($post['page'] > 1));
+            // Only multi-entity queries include the last row of the previous page.
+            $firstitem = $multi && $post['page'] > 1;
             if (count($iterator)) {
                 $prev             = -1;
                 $firstitem_entity = -1;
@@ -3027,6 +3027,7 @@ class Dropdown
 
                     $ret['results'] = $datas;
                     $ret['count']   = $count;
+                    $ret['pagination']['more'] = $count >= $post['page_limit'];
                     return ($json === true) ? json_encode($ret) : $ret;
 
                 default:

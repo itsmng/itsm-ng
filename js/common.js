@@ -1265,16 +1265,49 @@ function setAjaxDropdownOptions(selector, definition) {
     group.children('.dropdown-action').remove();
     group.append(definition.actions_html || '');
     group.toggleClass('input-group', !!group.children('.dropdown-action, .input-group-text').length);
-    const ajax = definition.ajax;
-    const data = ajax.data;
     select.select2({
         theme: 'bootstrap-5',
-        ajax: {
-            ...ajax,
-            dataType: 'json',
-            delay: 250,
-            data: params => ({...data, searchText: params.term, page: params.page || 1, page_limit: 100}),
-        },
+        ajax: paginatedDropdownAjax(definition.ajax),
     });
     select.trigger('change');
+}
+
+function paginatedDropdownAjax(ajax) {
+    return {
+        ...ajax,
+        dataType: 'json',
+        delay: 250,
+        data: params => ({...ajax.data, searchText: params.term, page: params.page || 1, page_limit: 100}),
+    };
+}
+
+/** Keep the item search scoped to the current form and selected type. */
+function initItemDropdown(selector, filters = {}, used = {}) {
+    const select = $(selector);
+    const type = select.closest('form').find('select[name="itemtype"]');
+
+    function refresh() {
+        const itemtype = type.val();
+        if (select.hasClass('select2-hidden-accessible')) {
+            select.select2('destroy');
+        }
+        select.empty();
+        const enabled = !!itemtype && itemtype !== '0';
+        select.prop('disabled', !enabled);
+        if (enabled) {
+            select.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                ajax: paginatedDropdownAjax({
+                    url: CFG_GLPI.root_doc + '/ajax/getDropdownValue.php',
+                    type: 'POST',
+                    data: {...filters, itemtype, used: used[itemtype] || []},
+                }),
+            });
+        }
+        select.trigger('change');
+    }
+
+    type.on('change', refresh);
+    refresh();
 }

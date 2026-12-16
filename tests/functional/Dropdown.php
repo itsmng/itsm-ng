@@ -1296,6 +1296,28 @@ class Dropdown extends DbTestCase
         $this->array($result)->isIdenticalTo($expected);
     }
 
+    public function testItemDropdownPagination()
+    {
+        $this->login();
+        foreach ([\Computer::class, \User::class] as $itemtype) {
+            $params = [
+                'itemtype' => $itemtype,
+                'display_emptychoice' => false,
+                'page_limit' => 1,
+                'page' => 1,
+            ];
+            $first = \Dropdown::getDropdownValue($params, false);
+            $this->boolean($first['pagination']['more'])->isTrue();
+
+            $params['page'] = 2;
+            $second = \Dropdown::getDropdownValue($params, false);
+            $this->integer($second['count'])->isEqualTo(1);
+            $firstItem = $first['results'][0]['children'][0] ?? $first['results'][0];
+            $secondItem = $second['results'][0]['children'][0] ?? $second['results'][0];
+            $this->variable($secondItem['id'])->isNotEqualTo($firstItem['id']);
+        }
+    }
+
     /**
      * Test getDropdownValue with paginated results on
      * an CommonTreeDropdown

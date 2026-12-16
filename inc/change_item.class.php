@@ -104,7 +104,6 @@ class Change_Item extends CommonItilObject_Item
         $number = count($types_iterator);
 
         if ($canedit) {
-            $emptyLabel = json_encode(Dropdown::EMPTY_VALUE);
             $form = [
                'action' => Toolbox::getItemTypeFormURL(__CLASS__),
                'buttons' => [
@@ -130,40 +129,12 @@ class Change_Item extends CommonItilObject_Item
                            'name' => 'itemtype',
                            'values' => [Dropdown::EMPTY_VALUE] + array_unique($change->getAllTypesForHelpdesk()),
                            'col_lg' => 6,
-                           'hooks' => [
-                              'change' => <<<JS
-                              const itemtype = this.value;
-                              const dropdown = $('#dropdown_items_id');
-                              if (dropdown.hasClass('select2-hidden-accessible')) {
-                                 dropdown.select2('destroy');
-                              }
-                              dropdown.empty().append(new Option($emptyLabel, 0));
-                              const options = {theme: 'bootstrap-5'};
-                              if (itemtype && itemtype !== '0') {
-                                 options.ajax = {
-                                    url: '$CFG_GLPI[root_doc]/ajax/getDropdownValue.php',
-                                    method: 'POST',
-                                    dataType: 'json',
-                                    delay: 250,
-                                    data: function (params) {
-                                       return {
-                                          'itemtype'        : itemtype,
-                                          'entity_restrict' : '{$change->fields["entities_id"]}',
-                                          'displaywith'     : ['contact', 'serial', 'otherserial'],
-                                          'searchText'      : params.term,
-                                          'page'            : params.page || 1,
-                                          'page_limit'      : 100
-                                       };
-                                    }
-                                 };
-                              }
-                              dropdown.select2(options);
-                           JS,
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#dropdown_items_id', {entity_restrict: {$change->fields['entities_id']}, displaywith: ['contact', 'serial', 'otherserial']});",
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

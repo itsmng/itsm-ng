@@ -1778,37 +1778,12 @@ class Project extends CommonDBTM implements ExtraVisibilityCriteria
                            'name' => 'itemtype',
                            'values' => [Dropdown::EMPTY_VALUE] + array_unique($options),
                            'col_lg' => 6,
-                           'hooks' => [
-                              'change' => <<<JS
-                              $.ajax({
-                                    method: "POST",
-                                    url: "$CFG_GLPI[root_doc]/ajax/getDropdownValue.php",
-                                    data: {
-                                       itemtype: this.value,
-                                       display_emptychoice: 1,
-                                    },
-                                    success: function(response) {
-                                       const data = response.results;
-                                       $('#dropdown_items_id').empty();
-                                       for (let i = 0; i < data.length; i++) {
-                                          if (data[i].children) {
-                                             const group = $('#dropdown_items_id')
-                                                .append("<optgroup label='" + data[i].text + "'></optgroup>");
-                                             for (let j = 0; j < data[i].children.length; j++) {
-                                                group.append("<option value='" + data[i].children[j].id + "'>" + data[i].children[j].text + "</option>");
-                                             }
-                                          } else {
-                                             $('#dropdown_items_id').append("<option value='" + data[i].id + "'>" + data[i].text + "</option>");
-                                          }
-                                       }
-                                    }
-                                 });
-                           JS,
-                           ]
                         ],
                         __('Item') => [
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
+                           'noLib' => true,
+                           'init' => "initItemDropdown('#dropdown_items_id');",
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,
