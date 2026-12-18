@@ -8099,13 +8099,8 @@ JAVASCRIPT;
                 $pdf->SetAuthor('ITSM-NG');
                 $pdf->SetTitle($title);
                 $pdf->SetHeaderData('', '', $title, '');
-                $font       = 'helvetica';
-                //$subsetting = true;
-                $fontsize   = 8;
-                if (isset($_SESSION['glpipdffont']) && $_SESSION['glpipdffont']) {
-                    $font       = $_SESSION['glpipdffont'];
-                    //$subsetting = false;
-                }
+                $font = GLPIPDF::resolveFont($_SESSION['glpipdffont'] ?? null);
+                $fontsize = 8;
                 $pdf->setHeaderFont([$font, 'B', $fontsize]);
                 $pdf->setFooterFont([$font, 'B', $fontsize]);
 
@@ -8117,9 +8112,6 @@ JAVASCRIPT;
                 //set auto page breaks
                 $pdf->SetAutoPageBreak(true, 15);
 
-                // For standard language
-                //$pdf->setFontSubsetting($subsetting);
-                // set font
                 $pdf->SetFont($font, '', $fontsize);
                 $pdf->AddPage();
                 $PDF_TABLE .= '</table>';

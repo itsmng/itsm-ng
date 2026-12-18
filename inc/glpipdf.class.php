@@ -52,7 +52,7 @@ class GLPIPDF extends TCPDF
     public function Header()
     {
         // Title
-        $this->Cell(0, 15, $this->title, 0, false, 'C', 0, '', 0, false, 'M', 'M');
+        $this->Cell(0, 15, $this->getHeaderData()['title'], 0, false, 'C', 0, '', 0, false, 'M', 'M');
     }
 
 
@@ -77,6 +77,22 @@ class GLPIPDF extends TCPDF
     }
 
 
+    private static function getFontFiles(): array
+    {
+        $files = [];
+        $path = Composer\InstalledVersions::getInstallPath('tecnickcom/tc-lib-pdf-font') . '/target/fonts';
+        foreach (glob($path . '/*/*.json') as $file) {
+            $files[basename($file, '.json')] = $file;
+        }
+        return $files;
+    }
+
+    public static function resolveFont(?string $font): string
+    {
+        // Preferences saved with TCPDF 6 may refer to a discontinued font.
+        return isset(self::getFontFiles()[$font]) ? $font : 'helvetica';
+    }
+
     /**
      * Get the list of available fonts
      *
@@ -86,34 +102,19 @@ class GLPIPDF extends TCPDF
     {
 
         $list = [];
-        $path = TCPDF_FONTS::_getfontpath();
-
-        foreach (glob($path . '/*.php') as $font) {
-            unset($name, $type);
-            include $font;
-            unset($cbbox, $cidinfo, $cw, $dw);
-            $font = basename($font, '.php');
-
-            // skip subfonts
-            if (
-                ((substr($font, -1) == 'b') || (substr($font, -1) == 'i'))
-                && isset($list[substr($font, 0, -1)])
-            ) {
+        $files = self::getFontFiles();
+        foreach ($files as $font => $file) {
+            // Hide style variants when the regular family is available.
+            $family = preg_replace('/(bi|b|i)$/', '', $font);
+            if ($family !== $font && isset($files[$family])) {
                 continue;
             }
-            if (
-                ((substr($font, -2) == 'bi'))
-                && isset($list[substr($font, 0, -2)])
-            ) {
-                continue;
-            }
-            if (isset($name)) {
-                if (isset($type) && ($type == 'cidfont0')) {
-                    // cidfont often have the same name (ArialUnicodeMS)
-                    $list[$font] = sprintf(__('%1$s (%2$s)'), $name, $font);
-                } else {
-                    $list[$font] = $name;
-                }
+
+            $info = json_decode(file_get_contents($file), true);
+            if (isset($info['name'])) {
+                $list[$font] = $info['type'] === 'cidfont0'
+                    ? sprintf(__('%1$s (%2$s)'), $info['name'], $font)
+                    : $info['name'];
             }
         }
         return $list;

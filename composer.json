@@ -9,7 +9,7 @@
         "docs": "https://wiki.itsm-ng.org/"
     },
     "require": {
-        "php": "^8.1",
+        "php": "^8.2",
         "ext-ctype": "*",
         "ext-curl": "*",
         "ext-fileinfo": "*",
@@ -57,7 +57,8 @@
         "sebastian/diff": "^5.0",
         "simplepie/simplepie": "^1.8",
         "symfony/console": "^6.0",
-        "tecnickcom/tcpdf": "^6.8",
+        "tecnickcom/tc-lib-pdf-font": "^4.13",
+        "tecnickcom/tcpdf": "^7.0.33",
         "twbs/bootstrap": "^5.3",
         "twig/string-extra": "^3.7",
         "twig/twig": "^3.0",
@@ -90,7 +91,7 @@
     "config": {
         "optimize-autoloader": true,
         "platform": {
-            "php": "8.1"
+            "php": "8.2"
         },
         "sort-packages": true,
         "allow-plugins": {
@@ -109,6 +110,9 @@
         ]
     },
     "scripts": {
+        "pdf-fonts": "@php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php",
+        "post-install-cmd": "@pdf-fonts",
+        "post-update-cmd": "@pdf-fonts",
         "test:db": "php vendor/bin/atoum -p 'php -d memory_limit=512M' --debug --force-terminal --use-dot-report --bootstrap-file tests/bootstrap.php --no-code-coverage --max-children-number 1 -d tests/database",
         "test:function": "php vendor/bin/atoum -p 'php -d memory_limit=512M' --debug --force-terminal --use-dot-report --bootstrap-file tests/bootstrap.php --no-code-coverage --max-children-number 1 -d tests/functional/",
         "test:units": "php vendor/bin/atoum -p 'php -d memory_limit=512M' --debug --force-terminal --use-dot-report --bootstrap-file tests/bootstrap.php --no-code-coverage --max-children-number 1 -d tests/units",

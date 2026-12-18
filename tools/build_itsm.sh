@@ -43,7 +43,7 @@ fi
 
 echo "Install dependencies"
 # PHP dev dependencies are usefull at this point as they are used by some build operations
-$WORKING_DIR/bin/console dependencies install --composer-options="--ignore-platform-reqs --prefer-dist --no-progress"
+$WORKING_DIR/bin/console dependencies install --composer-options="--ignore-platform-req='ext-*' --prefer-dist --no-progress"
 
 echo "Build JavaScript bundles with webpack"
 npm run build --prefix=$WORKING_DIR
@@ -58,7 +58,7 @@ $WORKING_DIR/tools/update_locales.sh
 
 echo "Remove dev files and directories"
 # Remove PHP dev dependencies that are not anymore used
-composer update nothing --ignore-platform-reqs --no-dev --no-scripts --working-dir=$WORKING_DIR
+composer update nothing --ignore-platform-req='ext-*' --no-dev --no-scripts --working-dir=$WORKING_DIR
 
 # Remove user generated files (i.e. cache and log from CLI commands ran during release)
 find $WORKING_DIR/files -depth -mindepth 2 ! -iname "remove.txt" -exec rm -rf {} \;
@@ -103,6 +103,7 @@ dev_nodes=(
     "vendor/sabre/xml/tests"
     "vendor/scssphp/scssphp/bin"
     "vendor/sebastian/diff/tests"
+    "vendor/tecnickcom/tc-lib-pdf-font/util"
     "vendor/tecnickcom/tcpdf/examples"
     "vendor/tecnickcom/tcpdf/tools"
     "vendor/wapmorgan/unified-archive/bin"

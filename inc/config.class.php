@@ -2236,7 +2236,7 @@ class Config extends CommonDBTM
                    'version' =>  \SimplePie\SimplePie::VERSION,
                    'check'   => $sp ],
                  [ 'name'    => 'tecnickcom/tcpdf',
-                   'version' => TCPDF_STATIC::getTCPDFVersion(),
+                   'version' => Composer\InstalledVersions::getPrettyVersion('tecnickcom/tcpdf'),
                    'check'   => 'TCPDF' ],
                  [ 'name'    => 'michelf/php-markdown',
                    'check'   => 'Michelf\\Markdown' ],
