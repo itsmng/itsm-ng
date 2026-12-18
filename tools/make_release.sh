@@ -106,7 +106,7 @@ then
 fi
 
 echo "Building application"
-$WORKING_DIR/itsm-ng/tools/build_itsm.sh
+"$WORKING_DIR/itsm-ng/tools/build_itsm.sh" || exit $?
 
 echo "Creating tarball";
 tar -c -z -f $TARBALL_PATH -C $WORKING_DIR itsm-ng
