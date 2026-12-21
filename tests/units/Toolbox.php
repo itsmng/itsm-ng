@@ -690,6 +690,22 @@ class Toolbox extends \GLPITestCase
         return $data;
     }
 
+    private function addImageDocument(string $tag): int
+    {
+        $filename = uniqid('inline-', true) . '.png';
+        $this->boolean(copy(__DIR__ . '/../test_picture.png', GLPI_TMP_DIR . '/' . $filename))->isTrue();
+
+        $document = new \Document();
+        $id = $document->add([
+            'name' => $filename,
+            '_filename' => [$filename],
+            'tag' => $tag,
+        ]);
+        $this->integer((int)$id)->isGreaterThan(0);
+
+        return $id;
+    }
+
     /**
      * Check conversion of tags to images.
      *
@@ -701,14 +717,7 @@ class Toolbox extends \GLPITestCase
         $img_tag = uniqid('', true);
 
         // Create document in DB
-        $document = new \Document();
-        $doc_id = $document->add([
-           'name'     => 'basic document',
-           'filename' => 'img.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag,
-        ]);
-        $this->integer((int)$doc_id)->isGreaterThan(0);
+        $doc_id = $this->addImageDocument($img_tag);
 
         $content_text   = '<img id="' . $img_tag. '" width="10" height="10" />';
         $expected_url   = str_replace('{docid}', $doc_id, $expected_url);
@@ -759,14 +768,7 @@ class Toolbox extends \GLPITestCase
         $img_tag = uniqid('', true);
 
         // Create document in DB
-        $document = new \Document();
-        $doc_id = $document->add([
-           'name'     => 'basic document',
-           'filename' => 'img.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag,
-        ]);
-        $this->integer((int)$doc_id)->isGreaterThan(0);
+        $doc_id = $this->addImageDocument($img_tag);
 
         $content_text   = '<img id="' . $img_tag. '" width="10" height="10" />';
         $expected_url   = str_replace('{docid}', $doc_id, $expected_url);
@@ -805,32 +807,9 @@ class Toolbox extends \GLPITestCase
         $item->fields['id'] = mt_rand(1, 50);
 
         // Create multiple documents in DB
-        $document = new \Document();
-        $doc_id_1 = $document->add([
-           'name'     => 'document 1',
-           'filename' => 'img1.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag_1,
-        ]);
-        $this->integer((int)$doc_id_1)->isGreaterThan(0);
-
-        $document = new \Document();
-        $doc_id_2 = $document->add([
-           'name'     => 'document 2',
-           'filename' => 'img2.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag_2,
-        ]);
-        $this->integer((int)$doc_id_2)->isGreaterThan(0);
-
-        $document = new \Document();
-        $doc_id_3 = $document->add([
-           'name'     => 'document 3',
-           'filename' => 'img3.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag_3,
-        ]);
-        $this->integer((int)$doc_id_3)->isGreaterThan(0);
+        $doc_id_1 = $this->addImageDocument($img_tag_1);
+        $doc_id_2 = $this->addImageDocument($img_tag_2);
+        $doc_id_3 = $this->addImageDocument($img_tag_3);
 
         $doc_data = [
            $doc_id_1 => ['tag' => $img_tag_1],
@@ -867,23 +846,8 @@ class Toolbox extends \GLPITestCase
         $item->fields['id'] = mt_rand(1, 50);
 
         // Create multiple documents in DB
-        $document = new \Document();
-        $doc_id_1 = $document->add([
-           'name'     => 'duplicated document 1',
-           'filename' => 'img.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag,
-        ]);
-        $this->integer((int)$doc_id_1)->isGreaterThan(0);
-
-        $document = new \Document();
-        $doc_id_2 = $document->add([
-           'name'     => 'duplicated document 2',
-           'filename' => 'img.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag,
-        ]);
-        $this->integer((int)$doc_id_2)->isGreaterThan(0);
+        $doc_id_1 = $this->addImageDocument($img_tag);
+        $doc_id_2 = $this->addImageDocument($img_tag);
 
         $content_text    = '<img id="' . $img_tag . '" width="10" height="10" />';
         $expected_url_1    = '/front/document.send.php?docid=' . $doc_id_1 . '&tickets_id=' . $item->fields['id'];
@@ -917,14 +881,7 @@ class Toolbox extends \GLPITestCase
         $item->fields['id'] = mt_rand(1, 50);
 
         // Create multiple documents in DB
-        $document = new \Document();
-        $doc_id = $document->add([
-           'name'     => 'img 1',
-           'filename' => 'img.png',
-           'mime'     => 'image/png',
-           'tag'      => $img_tag,
-        ]);
-        $this->integer((int)$doc_id)->isGreaterThan(0);
+        $doc_id = $this->addImageDocument($img_tag);
 
         $content_text     = '<img id="' . $img_tag . '" width="10" height="10" />';
         $content_text    .= $content_text;
