@@ -15,10 +15,9 @@ class Document extends \GLPITestCase {
    }
 
    public function testPrepareInputForAddFiltersRequestControlledFileFields() {
-      $_REQUEST['filename'] = 'evil.php';
-
       $input = [
          'name'     => 'legit name',
+         'mime'     => 'text/html',
          'filename' => 'evil.php',
          'filepath' => '_dumps/dump.sql',
          'sha1sum'  => 'bad',
@@ -27,15 +26,13 @@ class Document extends \GLPITestCase {
       $prepared = (new \Document())->prepareInputForAdd($input);
 
       $this->array($prepared)
-         ->notHasKeys(['filename', 'filepath', 'sha1sum'])
+         ->notHasKeys(['filename', 'mime', 'filepath', 'sha1sum'])
          ->hasKey('current_filename');
       $this->string($prepared['name'])->isIdenticalTo('legit name');
       $this->string($prepared['current_filename'])->isIdenticalTo('');
    }
 
    public function testPrepareInputForUpdateFiltersRequestControlledFileFields() {
-      $_REQUEST['filename'] = 'evil.php';
-
       $document = new \Document();
       $document->fields = [
          'filename' => 'current.txt',
@@ -45,6 +42,7 @@ class Document extends \GLPITestCase {
       $input = [
          'id'               => 1,
          'name'             => 'legit name',
+         'mime'             => 'text/html',
          'filename'         => 'evil.php',
          'filepath'         => '_dumps/dump.sql',
          'sha1sum'          => 'bad',
@@ -55,7 +53,7 @@ class Document extends \GLPITestCase {
       $prepared = $document->prepareInputForUpdate($input);
 
       $this->array($prepared)
-         ->notHasKeys(['filename', 'filepath', 'sha1sum', 'current_filepath', 'current_filename']);
+         ->notHasKeys(['filename', 'mime', 'filepath', 'sha1sum', 'current_filepath', 'current_filename']);
       $this->string($prepared['name'])->isIdenticalTo('legit name');
    }
 
