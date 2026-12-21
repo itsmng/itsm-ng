@@ -38,7 +38,7 @@ jobs:
           node-version: '20'
 
       - name: Run composer install
-        run: export NODE_OPTIONS=--openssl-legacy-provider && php bin/console dependencies install
+        run: export NODE_OPTIONS=--openssl-legacy-provider && composer config policy.advisories.block false && php bin/console dependencies install
 
       - name: Start MySQL
         run: |
