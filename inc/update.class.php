@@ -511,7 +511,7 @@ class Update extends CommonGLPI
                 include_once "{$updir}update_940_941.php";
                 update940to941();
 
-                // no break
+7                // no break
             case "9.4.1":
             case "9.4.1.1":
                 include_once "{$updir}update_941_942.php";
@@ -672,7 +672,8 @@ class Update extends CommonGLPI
             case "2.1.8":
             case "2.1.9":
             case "2.1.10":
-                include_once "{$updir}itsm_update_212_213.php";
+            case "2.1.11":
+               include_once "{$updir}itsm_update_212_213.php";
                 update212to213();
 
                 // no break
