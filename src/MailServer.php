@@ -235,7 +235,7 @@ class MailServer
         $data['select_validate_cert'] = $svalue;
 
         $values = [ //TRANS: imap_open option see http://www.php.net/manual/en/function.imap-open.php
-            '/rsh' => '-----',
+            '' => '-----',
             '/norsh' => __('NORSH')
         ];
 
@@ -246,7 +246,7 @@ class MailServer
         $data['select_norsh'] = $svalue;
 
         $values = [ //TRANS: imap_open option see http://www.php.net/manual/en/function.imap-open.php
-            '/nosecure' => '-----',
+            '' => '-----',
             '/secure' => __('SECURE')
         ];
 
@@ -296,6 +296,12 @@ class MailServer
                 $field = self::getMailCollectorConfig($fields['host']);
             }
         }
+
+        $folderActions = $mailcollector ? [[
+            'icon' => 'fas fa-folder-open',
+            'info' => __('Browse'),
+            'onClick' => 'browseMailFolders(this)',
+        ]] : [];
 
         $form = [
             'action' => Toolbox::getItemTypeFormURL($action),
@@ -387,6 +393,7 @@ class MailServer
                         ],
                         __('Incoming mail folder (optional, often INBOX)') => [
                             'name' => 'server_mailbox',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $field['mailbox'] ?? $data['mailbox'] ?? '',
                         ],
@@ -413,11 +420,13 @@ class MailServer
                         ],
                         __('Accepted mail archive folder (optional)') => $authmail ? [] : [
                             'name' => 'accepted',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $fields['accepted'] ?? ''
                         ],
                         __('Refused mail archive folder (optional)') => $authmail ? [] : [
                             'name' => 'refused',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $fields['refused'] ?? ''
                         ],
@@ -482,32 +491,28 @@ class MailServer
             return false;
         }
 
-        $data = array();
+        [$server, $mailbox] = array_pad(explode('}', $entry, 2), 2, '');
+        $config = self::parseMailServerConnectString($server . '}');
 
-        $pattern = '/{([^:]+):(\d+)\/([^\/]+)\/([^\/]+)\/([^\/]+)\/([^\/]+)\/([^}]+)/';
-        preg_match($pattern, (string) $entry, $matches);
-
-        $key = ['host', 'port', 'protocol', 'security', 'cert-validation', 'tls', 'norsh'];
-        foreach ($key as $k => $v) {
-            if ($v == 'protocol' || $v == 'security' || $v == 'cert-validation' || $v == 'tls' || $v == 'norsh') {
-                $data[$v] = '/' . $matches[$k + 1] ?? '';
-            } else {
-                $data[$v] = $matches[$k + 1] ?? '';
-            }
-        }
-
-        if (strstr((string) $entry, '/secure')) {
-            $data['secure'] = '/secure';
-            $data['norsh'] = str_replace('/secure', '', $data['norsh']);
-        }
-        if (strstr((string) $entry, '/debug')) {
-            $data['debug'] = '/debug';
-            $data['norsh'] = str_replace('/debug', '', $data['norsh']);
-        }
-
-        $mailbox = explode('}', (string) $entry, 2);
-        $data['mailbox'] = $mailbox[1];
-
-        return $data;
+        return [
+            'host' => $config['address'],
+            'port' => $config['port'],
+            'protocol' => '/' . $config['type'],
+            'security' => $config['ssl'] ? '/ssl' : '',
+            'cert-validation' => match ($config['validate-cert']) {
+                true => '/validate-cert',
+                false => '/novalidate-cert',
+                default => '',
+            },
+            'tls' => match ($config['tls']) {
+                true => '/tls',
+                false => '/notls',
+                default => '',
+            },
+            'norsh' => $config['norsh'] ? '/norsh' : '',
+            'secure' => $config['secure'] ? '/secure' : '',
+            'debug' => $config['debug'] ? '/debug' : '',
+            'mailbox' => $mailbox,
+        ];
     }
 }
