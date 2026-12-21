@@ -297,6 +297,12 @@ class MailServer
             }
         }
 
+        $folderActions = $mailcollector ? [[
+            'icon' => 'fas fa-folder-open',
+            'info' => __('Browse'),
+            'onClick' => 'browseMailFolders(this)',
+        ]] : [];
+
         $form = [
             'action' => Toolbox::getItemTypeFormURL($action),
             'buttons' => [
@@ -387,6 +393,7 @@ class MailServer
                         ],
                         __('Incoming mail folder (optional, often INBOX)') => [
                             'name' => 'server_mailbox',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $field['mailbox'] ?? $data['mailbox'] ?? '',
                         ],
@@ -413,11 +420,13 @@ class MailServer
                         ],
                         __('Accepted mail archive folder (optional)') => $authmail ? [] : [
                             'name' => 'accepted',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $fields['accepted'] ?? ''
                         ],
                         __('Refused mail archive folder (optional)') => $authmail ? [] : [
                             'name' => 'refused',
+                            'actions' => $folderActions,
                             'type' => 'text',
                             'value' => $fields['refused'] ?? ''
                         ],
