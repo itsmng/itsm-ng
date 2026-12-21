@@ -1282,7 +1282,7 @@ function paginatedDropdownAjax(ajax) {
 }
 
 /** Keep the item search scoped to the current form and selected type. */
-function initItemDropdown(selector, filters = {}, used = {}) {
+function initItemDropdown(selector, tokens, filters = {}, used = {}) {
     const select = $(selector);
     const type = select.closest('form').find('select[name="itemtype"]');
 
@@ -1301,7 +1301,7 @@ function initItemDropdown(selector, filters = {}, used = {}) {
                 ajax: paginatedDropdownAjax({
                     url: CFG_GLPI.root_doc + '/ajax/getDropdownValue.php',
                     type: 'POST',
-                    data: {...filters, itemtype, used: used[itemtype] || []},
+                    data: {...filters, itemtype, _idor_token: tokens[itemtype], used: used[itemtype] || []},
                 }),
             });
         }

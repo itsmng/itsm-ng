@@ -125,7 +125,6 @@ class Appliance_Item extends CommonDBRelation
         if (empty($entity_restrict)) {
             $entity_restrict = [(int) $appliance->getEntityID()];
         }
-        $entity_restrict_js = json_encode(array_values($entity_restrict));
 
         $items = $DB->request([
             'FROM' => self::getTable(),
@@ -182,7 +181,7 @@ class Appliance_Item extends CommonDBRelation
                                 'type' => 'select',
                                 'id' => 'dropdown_items_id',
                                 'noLib' => true,
-                                'init' => "initItemDropdown('#dropdown_items_id', {entity_restrict: $entity_restrict_js, displaywith: ['contact', 'serial', 'otherserial']});",
+                                'init' => Dropdown::initItemDropdown("#dropdown_items_id", $options, ['entity_restrict' => array_values($entity_restrict), 'displaywith' => ['contact', 'serial', 'otherserial']]),
                                 'name' => 'items_id',
                                 'values' => [],
                                 'col_lg' => 6,

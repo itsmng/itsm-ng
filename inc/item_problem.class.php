@@ -129,7 +129,7 @@ class Item_Problem extends CommonItilObject_Item
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#dropdown_items_id');",
+                           'init' => Dropdown::initItemDropdown("#dropdown_items_id", $problem->getAllTypesForHelpdesk()),
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

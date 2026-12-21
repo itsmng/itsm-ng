@@ -1783,7 +1783,7 @@ class Project extends CommonDBTM implements ExtraVisibilityCriteria
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#dropdown_items_id');",
+                           'init' => Dropdown::initItemDropdown("#dropdown_items_id", $options),
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

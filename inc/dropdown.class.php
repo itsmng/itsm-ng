@@ -184,8 +184,10 @@ class Dropdown
               'on_change'            => $params['on_change'],
               'permit_select_parent' => $params['permit_select_parent'],
               'specific_tags'        => $params['specific_tags'],
-              '_idor_token'          => Session::getNewIDORToken($itemtype, [
+              '_idor_token'          => self::getValueToken($itemtype, [
                  'entity_restrict' => $entity_restrict,
+                 'condition' => $params['condition'],
+                 'displaywith' => $params['displaywith'],
               ]),
         ];
 
@@ -2268,6 +2270,28 @@ class Dropdown
         );
     }
 
+    public static function getValueToken(string $itemtype, array $params): string
+    {
+        return Session::getNewIDORToken($itemtype, [
+            'entity_restrict' => $params['entity_restrict'] ?? -1,
+            'displaywith' => $params['displaywith'] ?? [],
+            'condition' => $params['condition'] ?? [],
+        ]);
+    }
+
+    /** Bind each linked-item search to the options offered by its parent form. */
+    public static function initItemDropdown(string $selector, array $types, array $filters = [], array $used = []): string
+    {
+        $tokens = [];
+        foreach (array_keys($types) as $type) {
+            if (is_string($type) && $type !== '') {
+                $tokens[$type] = self::getValueToken($type, $filters);
+            }
+        }
+        $args = json_encode([$selector, $tokens, $filters, $used], JSON_HEX_TAG | JSON_THROW_ON_ERROR);
+        return "initItemDropdown(...$args);";
+    }
+
     /**
      * Get dropdown value
      *
@@ -2279,11 +2303,6 @@ class Dropdown
     public static function getDropdownValue($post, $json = true)
     {
         global $DB, $CFG_GLPI;
-
-        // check if asked itemtype is the one originaly requested by the form
-        // if (!Session::validateIDOR($post)) {
-        //    return;
-        // }
 
         if (
             isset($post["entity_restrict"])

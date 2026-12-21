@@ -719,7 +719,7 @@ class Item_Ticket extends CommonItilObject_Item
                 $options[$itemtype] = $itemtype::getTypeName(1);
             };
 
-            $used = json_encode(self::getUsedItems($instID));
+            $used = self::getUsedItems($instID);
             $form = [
                'action' => Toolbox::getItemTypeFormURL(__CLASS__),
                'itemtype' => self::class,
@@ -747,7 +747,7 @@ class Item_Ticket extends CommonItilObject_Item
                            'type' => 'select',
                            'id' => 'itemIdDropdownForItemTicket',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#itemIdDropdownForItemTicket', {entity_restrict: {$ticket->fields['entities_id']}, displaywith: ['contact', 'serial', 'otherserial']}, $used);",
+                           'init' => Dropdown::initItemDropdown("#itemIdDropdownForItemTicket", $options, ['entity_restrict' => $ticket->fields['entities_id'], 'displaywith' => ['contact', 'serial', 'otherserial']], $used),
                            'name' => 'items_id',
                            'values' => [],
                         ],

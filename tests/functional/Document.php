@@ -107,21 +107,22 @@ class Document extends DbTestCase
     public function testPrepareInputForAdd()
     {
         $input = [
-           'filename'   => 'A_name.pdf'
+           'name' => 'A_name.pdf',
+           'filename' => 'untrusted.pdf',
+           'mime' => 'text/html',
         ];
 
         $doc = $this->newTestedInstance;
         $this->array($this->testedInstance->prepareInputForAdd($input))
-           ->hasSize(3)
-           ->hasKeys(['tag', 'filename', 'name'])
-           ->variable['filename']->isEqualTo('A_name.pdf')
+           ->hasKeys(['tag', 'name'])
+           ->notHasKeys(['filename', 'mime'])
            ->variable['name']->isEqualTo('A_name.pdf');
 
         $this->login();
         $uid = getItemByTypeName('User', TU_USER, true);
         $this->array($this->testedInstance->prepareInputForAdd($input))
-           ->hasSize(4)
-           ->hasKeys(['users_id', 'tag', 'filename', 'name'])
+           ->hasKeys(['users_id', 'tag', 'name'])
+           ->notHasKeys(['filename', 'mime'])
            ->variable['users_id']->isEqualTo($uid);
 
         $item = new \Computer();
@@ -142,8 +143,8 @@ class Document extends DbTestCase
         $input['upload_file'] = 'filename.ext';
 
         $this->array($mdoc->prepareInputForAdd($input))
-           ->hasSize(6)
-           ->hasKeys(['users_id', 'tag', 'itemtype', 'items_id', 'filename', 'name'])
+           ->hasKeys(['users_id', 'tag', 'itemtype', 'items_id', 'name'])
+           ->notHasKeys(['filename', 'mime'])
            ->variable['users_id']->isEqualTo($uid)
            ->string['itemtype']->isIdenticalTo('Computer')
            ->variable['items_id']->isEqualTo($cid)
@@ -154,6 +155,8 @@ class Document extends DbTestCase
     {
         $input = [
            'name'     => 'legit name',
+           'filename' => 'untrusted.pdf',
+           'mime'     => 'text/html',
            'filepath' => '_dumps/dump.sql',
            'sha1sum'  => 'bad',
            'current_filepath' => '../file-to-preserve.txt',
@@ -161,7 +164,7 @@ class Document extends DbTestCase
         ];
 
         $this->array($this->newTestedInstance->prepareInputForAdd($input))
-           ->notHasKeys(['filepath', 'sha1sum', 'current_filepath', 'current_filename']);
+           ->notHasKeys(['filename', 'mime', 'filepath', 'sha1sum', 'current_filepath', 'current_filename']);
     }
 
     public function testPrepareInputForUpdateIgnoreBlacklistedFields()
@@ -175,12 +178,14 @@ class Document extends DbTestCase
         $input = [
            'id'       => 1,
            'name'     => 'legit name',
+           'filename' => 'untrusted.pdf',
+           'mime'     => 'text/html',
            'filepath' => '_dumps/dump.sql',
            'sha1sum'  => 'bad',
         ];
 
         $this->array($doc->prepareInputForUpdate($input))
-           ->notHasKeys(['filepath', 'sha1sum']);
+           ->notHasKeys(['filename', 'mime', 'filepath', 'sha1sum']);
     }
 
     public function testDocumentCreationPreservesExistingFile()

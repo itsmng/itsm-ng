@@ -35,5 +35,12 @@ include('../inc/includes.php');
 
 Session::checkCentralAccess();
 
-NotificationTarget::updateTargets($_POST);
+$id = filter_var($_POST['notifications_id'] ?? null, FILTER_VALIDATE_INT);
+if ($id === false || $id <= 0) {
+    http_response_code(400);
+    exit;
+}
+(new Notification())->check($id, UPDATE);
+
+NotificationTarget::updateTargets(['notifications_id' => $id] + $_POST);
 Html::back();
