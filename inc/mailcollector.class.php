@@ -229,7 +229,7 @@ class MailCollector extends CommonDBTM
     **/
     public function showForm($ID)
     {
-
+        echo Html::script('js/mailcollector.js');
         return MailServer::showMailServerConfigForm('mailcollector', $this->fields, $this->isNewID($ID), $ID);
     }
 
@@ -246,6 +246,7 @@ class MailCollector extends CommonDBTM
     {
         try {
             $this->connect();
+            $folders = $this->storage->getFolders();
         } catch (Throwable $e) {
             Toolbox::logError(
                 'An error occured trying to connect to collector.',
@@ -257,7 +258,6 @@ class MailCollector extends CommonDBTM
             return;
         }
 
-        $folders = $this->storage->getFolders();
         $hasFolders = false;
         echo "<ul class='select_folder'>";
         foreach ($folders as $folder) {
@@ -287,18 +287,24 @@ class MailCollector extends CommonDBTM
      */
     private function displayFolder($folder, $input_id)
     {
-        echo "<ul>";
-        $fname = mb_convert_encoding($folder->getLocalName(), "UTF-8", "UTF7-IMAP");
-        echo "<li class='pointer' data-input-id='$input_id'>
-               <i class='fa fa-folder' aria-hidden='true'></i>&nbsp;
-               <span class='folder-name'>" . $fname . "</span>";
+        $name = htmlspecialchars(mb_convert_encoding($folder->getLocalName(), "UTF-8", "UTF7-IMAP"));
+        $path = $folder->getGlobalName();
+        // Archive names are encoded when moving mail. The incoming mailbox goes directly to IMAP.
+        if ($input_id !== 'server_mailbox') {
+            $path = mb_convert_encoding($path, "UTF-8", "UTF7-IMAP");
+        }
+        $path = htmlspecialchars($path);
+        $disabled = $folder->isSelectable() ? '' : 'disabled';
+        echo "<li><button type='button' class='btn btn-link' value='$path' $disabled>
+               <i class='fa fa-folder' aria-hidden='true'></i> $name</button>";
 
         foreach ($folder as $sfolder) {
+            echo "<ul>";
             $this->displayFolder($sfolder, $input_id);
+            echo "</ul>";
         }
 
         echo "</li>";
-        echo "</ul>";
     }
 
 
