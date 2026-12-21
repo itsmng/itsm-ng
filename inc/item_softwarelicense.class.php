@@ -698,7 +698,7 @@ JAVASCRIPT;
                            'name' => 'items_id',
                            'id' => 'dropdown_items_id',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#dropdown_items_id');",
+                           'init' => Dropdown::initItemDropdown("#dropdown_items_id", $values),
                            'values' => [],
                            'value' => '',
                            'col_lg' => 6,

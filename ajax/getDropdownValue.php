@@ -45,6 +45,12 @@ if (strpos($_SERVER['PHP_SELF'], "getDropdownValue.php")) {
 }
 
 Session::checkLoginUser();
+// Empty arrays are omitted by jQuery when encoding form data.
+$criteria = $_POST + ['entity_restrict' => -1, 'displaywith' => [], 'condition' => []];
+if (!Session::validateIDOR($criteria, ['itemtype', 'entity_restrict', 'displaywith', 'condition'])) {
+    http_response_code(403);
+    exit;
+}
 $_POST['page'] = max(1, (int)($_POST['page'] ?? 1));
 $_POST['page_limit'] = min(100, max(1, (int)($_POST['page_limit'] ?? 100)));
 echo Dropdown::getDropdownValue($_POST);

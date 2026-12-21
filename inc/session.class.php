@@ -1462,14 +1462,15 @@ class Session
      * @since 9.5.3
      *
      * @param array $data $_POST data
+     * @param array $required_keys Criteria that the issuing form must have bound to the token
      *
      * @return boolean
     **/
-    public static function validateIDOR(array $data = []): bool
+    public static function validateIDOR(array $data = [], array $required_keys = []): bool
     {
         self::cleanIDORTokens();
 
-        if (!isset($data['_idor_token'])) {
+        if (!is_string($data['_idor_token'] ?? null)) {
             return false;
         }
 
@@ -1481,11 +1482,15 @@ class Session
         ) {
             $idor_data =  $_SESSION['glpiidortokens'][$token];
             unset($idor_data['expires']);
+            if (array_diff($required_keys, array_keys($idor_data))) {
+                return false;
+            }
 
-            // check all stored data for the idor token are present (and identifical) in the posted data
+            // Pagination and search terms are free, nested criteria must match exactly.
+            $data = array_intersect_key($data, $idor_data);
             $match_expected = function ($expected, $given) use (&$match_expected) {
                 if (is_array($expected)) {
-                    if (!is_array($given)) {
+                    if (!is_array($given) || count($expected) !== count($given)) {
                         return false;
                     }
                     foreach ($expected as $key => $value) {
@@ -1494,15 +1499,20 @@ class Session
                         }
                     }
                     return true;
-                } else {
-                    return $expected == $given;
                 }
+                if ($expected === $given) {
+                    return true;
+                }
+                // Form submissions encode scalars as strings.
+                if (is_bool($expected)) {
+                    return $given === ($expected ? 'true' : 'false') || $given === (string) (int) $expected;
+                }
+                // Accept escaped form strings without coercing booleans or numbers.
+                return is_scalar($expected) && is_string($given)
+                    && ((string) $expected === $given || addslashes((string) $expected) === $given);
             };
 
-            // Check also unsanitized data, as sanitizing process may alter expected data.
-            $unsanitized_data = Toolbox::stripslashes_deep($data);
-
-            return $match_expected($idor_data, $data) || $match_expected($idor_data, $unsanitized_data);
+            return $match_expected($idor_data, $data);
         }
 
         return false;

@@ -924,12 +924,16 @@ class User extends CommonDBTM
                         isset($input['id'])
                         && !Auth::checkPassword($input['password'], $this->fields['password']) // Validate that password is not same as previous
                         && Config::validatePassword($input["password"])
-                        && (($input['id'] == Session::getLoginUserID())
-                            || $this->currentUserHaveMoreRightThan($input['id'])
-                            // Permit to change password with token and email
-                            || (($input['password_forget_token'] == $this->fields['password_forget_token'])
-                                && (abs(strtotime((string) $_SESSION["glpi_currenttime"])
-                                    - strtotime((string) $this->fields['password_forget_token_date'])) < DAY_TIMESTAMP)))
+                        && (
+                            (Session::getLoginUserID() !== false
+                                && (string) $this->fields['id'] === (string) Session::getLoginUserID())
+                            || $this->currentUserHaveMoreRightThan($this->fields['id'])
+                            || (is_string($input['password_forget_token'] ?? null)
+                                && $input['password_forget_token'] !== ''
+                                && hash_equals((string) $this->fields['password_forget_token'], $input['password_forget_token'])
+                                && abs(strtotime($_SESSION['glpi_currenttime'])
+                                    - strtotime((string) $this->fields['password_forget_token_date'])) < DAY_TIMESTAMP)
+                        )
                     ) {
                         $input["password"]
                            = Auth::getPasswordHash(Toolbox::unclean_cross_side_scripting_deep(stripslashes((string) $input["password"])));
@@ -954,12 +958,13 @@ class User extends CommonDBTM
 
         // Protect sensitive fields when updating another user outside the active profile hierarchy.
         if (Session::getLoginUserID() !== false
-            && ((int) $input['id'] !== Session::getLoginUserID())) {
+            && ((string) $this->fields['id'] !== (string) Session::getLoginUserID())) {
             $protected_input_keys = [
                 'api_token',
                 '_reset_api_token',
                 'cookie_token',
                 'password_forget_token',
+                'password_forget_token_date',
                 'personal_token',
                 '_reset_personal_token',
                 '_emails',
@@ -970,7 +975,7 @@ class User extends CommonDBTM
                 'end_date',
             ];
             if (count(array_intersect($protected_input_keys, array_keys($input))) > 0
-                && !$this->currentUserHaveMoreRightThan($input['id'])
+                && !$this->currentUserHaveMoreRightThan($this->fields['id'])
             ) {
                 foreach ($protected_input_keys as $input_key) {
                     unset($input[$input_key]);

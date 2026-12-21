@@ -138,7 +138,7 @@ class Item_Project extends CommonDBRelation
                            'type' => 'select',
                            'id' => 'dropdown_items_idForProject',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#dropdown_items_idForProject');",
+                           'init' => Dropdown::initItemDropdown("#dropdown_items_idForProject", $options),
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

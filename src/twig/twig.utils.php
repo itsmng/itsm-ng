@@ -95,6 +95,14 @@ function expandSelect(&$select, $fields = [])
         $select['ajax']['data']['_idor_token'] = Session::getNewIDORToken('User', $tokenParams);
     }
 
+    if (
+        ($select['ajax']['url'] ?? null) === $CFG_GLPI['root_doc'] . '/ajax/getDropdownValue.php'
+        && !isset($select['ajax']['data']['_idor_token'])
+    ) {
+        $data = $select['ajax']['data'];
+        $select['ajax']['data']['_idor_token'] = Dropdown::getValueToken($data['itemtype'], $data);
+    }
+
     return $select;
 }
 

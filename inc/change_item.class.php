@@ -134,7 +134,7 @@ class Change_Item extends CommonItilObject_Item
                            'type' => 'select',
                            'id' => 'dropdown_items_id',
                            'noLib' => true,
-                           'init' => "initItemDropdown('#dropdown_items_id', {entity_restrict: {$change->fields['entities_id']}, displaywith: ['contact', 'serial', 'otherserial']});",
+                           'init' => Dropdown::initItemDropdown("#dropdown_items_id", $change->getAllTypesForHelpdesk(), ['entity_restrict' => $change->fields['entities_id'], 'displaywith' => ['contact', 'serial', 'otherserial']]),
                            'name' => 'items_id',
                            'values' => [],
                            'col_lg' => 6,

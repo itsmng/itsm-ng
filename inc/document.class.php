@@ -437,15 +437,7 @@ class Document extends CommonDBTM
     **/
     private function filterFields(array $input): array
     {
-        if (array_key_exists('filename', $_REQUEST)) {
-            unset($input['filename']);
-        }
-
-        foreach (['filepath', 'sha1sum'] as $field) {
-            if (array_key_exists($field, $input)) {
-                unset($input[$field]);
-            }
-        }
+        unset($input['filename'], $input['mime'], $input['filepath'], $input['sha1sum']);
 
         return $input;
     }

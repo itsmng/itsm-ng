@@ -914,18 +914,15 @@ class Toolbox
             finfo_close($finfo);
         }
 
-        // don't download picture files, see them inline
-        $attachment = "";
-        // if not begin 'image/'
-        if (
-            strncmp($mime, 'image/', 6) !== 0
-            && $mime != 'application/pdf'
-            // svg vector of attack, force attachment
-            // see https://github.com/glpi-project/glpi/issues/3873
-            || $mime == 'image/svg+xml'
-        ) {
-            $attachment = ' attachment;';
+        // Older records may contain client-supplied header values.
+        $filename = preg_replace('/[\x00-\x1f\x7f]/', '', (string) $filename);
+        $mime = strtolower(trim(explode(';', (string) $mime, 2)[0]));
+        if (!preg_match('~^[a-z0-9_.+-]+/[a-z0-9_.+-]+$~D', $mime)) {
+            $mime = 'application/octet-stream';
         }
+        $inline = $mime === 'application/pdf'
+            || (strncmp($mime, 'image/', 6) === 0 && $mime !== 'image/svg+xml');
+        $attachment = $inline ? ' inline;' : ' attachment;';
 
         $etag = md5_file($file);
         $lastModified = filemtime($file);
@@ -940,6 +937,7 @@ class Toolbox
         header("Etag: $etag");
         header_remove('Pragma');
         header('Cache-Control: private');
+        header('X-Content-Type-Options: nosniff');
         if ($expires_headers) {
             $max_age = WEEK_TIMESTAMP;
             header('Expires: ' . gmdate('D, d M Y H:i:s \G\M\T', time() + $max_age));

@@ -1464,7 +1464,7 @@ class ProjectTask extends CommonDBChild implements CalDAVCompatibleItemInterface
             $entities = $task->fields['is_recursive']
                 ? array_values(getSonsOf('glpi_entities', $task->fields['entities_id']))
                 : (int) $task->fields['entities_id'];
-            echo Html::scriptBlock("initItemDropdown('#dropdown_items_id_$rand', {entity_restrict: " . json_encode($entities) . "});");
+            echo Html::scriptBlock(Dropdown::initItemDropdown("#dropdown_items_id_$rand", $types_for_dropdown, ['entity_restrict' => $entities]));
         }
 
         echo "<div class='spaced'>";
