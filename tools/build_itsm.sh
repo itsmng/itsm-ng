@@ -43,7 +43,7 @@ fi
 
 echo "Install dependencies"
 # PHP dev dependencies are usefull at this point as they are used by some build operations
-composer config policy.advisories.block false
+cd $WORKING_DIR && composer config policy.advisories.block false
 $WORKING_DIR/bin/console dependencies install --composer-options="--ignore-platform-reqs --prefer-dist --no-progress"
 
 echo "Build JavaScript bundles with webpack"
