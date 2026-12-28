@@ -2709,12 +2709,16 @@ class AuthLDAP extends CommonDBTM {
     * @param string  $password      password to use (default '')
     * @param boolean $use_tls       use a TLS connection? (false by default)
     * @param integer $deref_options deref options used
+    * @param string  $tls_certfile  TLS client certificate file
+    * @param string  $tls_keyfile   TLS client key file
+    * @param boolean $use_bind      whether to bind to the server
+    * @param int|null $timeout      network timeout in seconds, or null to keep the LDAP client default
     *
     * @return resource link to the LDAP server : false if connection failed
     */
    static function connectToServer($host, $port, $login = "", $password = "",
        $use_tls = false, $deref_options = 0, $tls_certfile = "",
-       $tls_keyfile = "", $use_bind = true, $timeout = 0) {
+       $tls_keyfile = "", $use_bind = true, $timeout = null) {
 
       $ds = @ldap_connect($host, intval($port));
       if ($ds === false) {
@@ -2732,8 +2736,10 @@ class AuthLDAP extends CommonDBTM {
           LDAP_OPT_PROTOCOL_VERSION => 3,
           LDAP_OPT_REFERRALS => 0,
           LDAP_OPT_DEREF => $deref_options,
-          LDAP_OPT_NETWORK_TIMEOUT => $timeout
       ];
+      if ($timeout !== null) {
+          $ldap_options[LDAP_OPT_NETWORK_TIMEOUT] = $timeout;
+      }
       if (!empty($tls_certfile) || file_exists($tls_certfile)) {
           $ldap_options[LDAP_OPT_X_TLS_CERTFILE] = $tls_certfile;
       }
